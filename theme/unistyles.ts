@@ -5,11 +5,12 @@
  */
 
 import { StyleSheet } from 'react-native-unistyles';
-import { lightTheme } from './tokens';
+import { darkTheme, lightTheme } from './tokens';
 
 type AppBreakpoints = typeof breakpoints;
 type AppThemes = {
     light: typeof lightTheme;
+    dark: typeof darkTheme;
 };
 
 // Breakpoints for responsive design
@@ -32,6 +33,7 @@ StyleSheet.configure({
     breakpoints,
     themes: {
         light: lightTheme,
+        dark: darkTheme,
     },
     settings: {
         adaptiveThemes: true, // Auto-switch based on system preference
