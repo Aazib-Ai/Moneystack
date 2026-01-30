@@ -10,8 +10,8 @@
  */
 
 import React from 'react';
-import { Text as RNText, TextProps as RNTextProps } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { Text as RNText, TextProps as RNTextProps, StyleSheet } from 'react-native';
+import { useUnistyles } from 'react-native-unistyles';
 
 type TextVariant = 'display' | 'title' | 'heading' | 'subheading' | 'body' | 'caption' | 'button';
 
@@ -28,8 +28,13 @@ export const Text: React.FC<TextProps> = ({
     style,
     ...props
 }) => {
+    const { theme } = useUnistyles();
+
     // Auto weight based on variant if not specified
     const resolvedWeight = weight ?? getDefaultWeight(variant);
+
+    // Get color from theme
+    const resolvedColor = theme.colors[color] || theme.colors.textBody;
 
     return (
         <RNText
@@ -37,7 +42,7 @@ export const Text: React.FC<TextProps> = ({
                 styles[variant],
                 {
                     fontFamily: getFontFamily(resolvedWeight),
-                    color: getColorValue(color),
+                    color: resolvedColor,
                 },
                 style,
             ]}
@@ -70,17 +75,6 @@ const getFontFamily = (weight: 'regular' | 'medium' | 'semibold' | 'bold'): stri
         bold: 'SpaceGrotesk_700Bold',
     };
     return fontMap[weight];
-};
-
-// Helper: Get color from theme (simplified for now)
-const getColorValue = (colorKey: TextProps['color']): string => {
-    const colorMap: Record<string, string> = {
-        textHeading: '#202020',
-        textBody: '#8A8A8A',
-        inverseText: '#FFFFFF',
-        primary: '#C9F158',
-    };
-    return colorMap[colorKey || 'textBody'];
 };
 
 const styles = StyleSheet.create({

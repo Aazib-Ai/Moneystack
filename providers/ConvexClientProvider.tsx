@@ -1,4 +1,4 @@
-import { ClerkLoaded, ClerkProvider, useAuth } from "@clerk/clerk-expo";
+import { ClerkProvider, useAuth } from "@clerk/clerk-expo";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import * as SecureStore from "expo-secure-store";
@@ -48,11 +48,9 @@ interface ConvexClientProviderProps {
 export function ConvexClientProvider({ children }: ConvexClientProviderProps) {
     return (
         <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-            <ClerkLoaded>
-                <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-                    {children}
-                </ConvexProviderWithClerk>
-            </ClerkLoaded>
+            <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+                {children}
+            </ConvexProviderWithClerk>
         </ClerkProvider>
     );
 }

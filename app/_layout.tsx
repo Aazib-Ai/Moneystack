@@ -1,3 +1,4 @@
+import { useAuth } from '@clerk/clerk-expo';
 import {
   SpaceGrotesk_400Regular,
   SpaceGrotesk_500Medium,
@@ -6,7 +7,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/space-grotesk';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -23,8 +24,10 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-// Root layout component - required default export for expo-router
-export default function RootLayout() {
+function InitialLayout() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
   const colorScheme = useColorScheme();
 
   // Load Space Grotesk fonts
@@ -42,21 +45,37 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  // Don't render app until fonts are loaded
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
+  useEffect(() => {
+    // Only navigate when both fonts and auth are loaded
+    if (!isLoaded || (!fontsLoaded && !fontError)) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (isSignedIn && inAuthGroup) {
+      router.replace('/(tabs)');
+    } else if (!isSignedIn && !inAuthGroup) {
+      router.replace('/(auth)/sign-in');
+    }
+  }, [isSignedIn, segments, isLoaded, fontsLoaded, fontError]);
 
   return (
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+      </Stack>
+      <StatusBar style="auto" />
+    </ThemeProvider>
+  );
+}
+
+// Root layout component - required default export for expo-router
+export default function RootLayout() {
+  return (
     <ConvexClientProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        </Stack>
-        <StatusBar style="auto" />
-      </ThemeProvider>
+      <InitialLayout />
     </ConvexClientProvider>
   );
 }

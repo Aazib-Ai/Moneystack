@@ -11,6 +11,7 @@
 
 import React from 'react';
 import { View, ViewProps } from 'react-native';
+import { useUnistyles } from 'react-native-unistyles';
 
 type SpacingToken = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
 type ColorToken = 'background' | 'surface' | 'primary';
@@ -38,28 +39,13 @@ export interface BoxProps extends ViewProps {
     flex?: number;
     row?: boolean;      // flexDirection: row
     center?: boolean;   // alignItems + justifyContent center
+    align?: 'flex-start' | 'center' | 'flex-end' | 'stretch';
+    justify?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
     gap?: SpacingToken;
 
     // Background
     bg?: ColorToken;
 }
-
-// Spacing values from theme
-const spacing = {
-    xs: 4,
-    sm: 8,
-    md: 16,
-    lg: 24,
-    xl: 32,
-    xxl: 40,
-};
-
-// Color values from theme
-const colors = {
-    background: '#F2F3F5',
-    surface: '#FFFFFF',
-    primary: '#C9F158',
-};
 
 export const Box: React.FC<BoxProps> = ({
     // Margin
@@ -67,43 +53,55 @@ export const Box: React.FC<BoxProps> = ({
     // Padding
     p, pt, pb, pl, pr, px, py,
     // Layout
-    flex, row, center, gap,
+    flex, row, center, align, justify, gap,
     // Background
     bg,
     // RN props
     style,
     ...props
 }) => {
+    // 1. Get the current theme from Unistyles
+    // We don't strictly *need* useUnistyles for static logic if we just access the object,
+    // but useUnistyles ensures we re-render if theme changes (e.g. light/dark)
+    const { theme } = useUnistyles();
+
     const computedStyle: any = {};
 
+    // Helper to get spacing value
+    const getSpacing = (token?: SpacingToken) => token ? theme.spacing[token] : undefined;
+
     // Margin
-    if (m) computedStyle.margin = spacing[m];
-    if (mt) computedStyle.marginTop = spacing[mt];
-    if (mb) computedStyle.marginBottom = spacing[mb];
-    if (ml) computedStyle.marginLeft = spacing[ml];
-    if (mr) computedStyle.marginRight = spacing[mr];
+    if (m) computedStyle.margin = getSpacing(m);
+    if (mt) computedStyle.marginTop = getSpacing(mt);
+    if (mb) computedStyle.marginBottom = getSpacing(mb);
+    if (ml) computedStyle.marginLeft = getSpacing(ml);
+    if (mr) computedStyle.marginRight = getSpacing(mr);
     if (mx) {
-        computedStyle.marginLeft = spacing[mx];
-        computedStyle.marginRight = spacing[mx];
+        const val = getSpacing(mx);
+        computedStyle.marginLeft = val;
+        computedStyle.marginRight = val;
     }
     if (my) {
-        computedStyle.marginTop = spacing[my];
-        computedStyle.marginBottom = spacing[my];
+        const val = getSpacing(my);
+        computedStyle.marginTop = val;
+        computedStyle.marginBottom = val;
     }
 
     // Padding
-    if (p) computedStyle.padding = spacing[p];
-    if (pt) computedStyle.paddingTop = spacing[pt];
-    if (pb) computedStyle.paddingBottom = spacing[pb];
-    if (pl) computedStyle.paddingLeft = spacing[pl];
-    if (pr) computedStyle.paddingRight = spacing[pr];
+    if (p) computedStyle.padding = getSpacing(p);
+    if (pt) computedStyle.paddingTop = getSpacing(pt);
+    if (pb) computedStyle.paddingBottom = getSpacing(pb);
+    if (pl) computedStyle.paddingLeft = getSpacing(pl);
+    if (pr) computedStyle.paddingRight = getSpacing(pr);
     if (px) {
-        computedStyle.paddingLeft = spacing[px];
-        computedStyle.paddingRight = spacing[px];
+        const val = getSpacing(px);
+        computedStyle.paddingLeft = val;
+        computedStyle.paddingRight = val;
     }
     if (py) {
-        computedStyle.paddingTop = spacing[py];
-        computedStyle.paddingBottom = spacing[py];
+        const val = getSpacing(py);
+        computedStyle.paddingTop = val;
+        computedStyle.paddingBottom = val;
     }
 
     // Layout
@@ -113,10 +111,12 @@ export const Box: React.FC<BoxProps> = ({
         computedStyle.alignItems = 'center';
         computedStyle.justifyContent = 'center';
     }
-    if (gap) computedStyle.gap = spacing[gap];
+    if (align) computedStyle.alignItems = align;
+    if (justify) computedStyle.justifyContent = justify;
+    if (gap) computedStyle.gap = getSpacing(gap);
 
     // Background
-    if (bg) computedStyle.backgroundColor = colors[bg];
+    if (bg) computedStyle.backgroundColor = theme.colors[bg];
 
     return <View style={[computedStyle, style]} {...props} />;
 };
