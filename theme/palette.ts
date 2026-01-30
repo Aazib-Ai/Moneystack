@@ -16,6 +16,8 @@ export const palette = {
     grey500: '#8A8A8A',   // Medium Grey (secondary text)
     black: '#202020',     // Off-Black (headings, primary text)
     white: '#FFFFFF',     // Pure White (cards, surfaces)
+    red: '#FF4C4C',       // Danger/Error Red
+    redLight: '#FFF0F0',  // Very light red for background surfaces
 
     // Future-proof: Add new colors here without touching theme tokens
 } as const;

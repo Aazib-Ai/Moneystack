@@ -1,6 +1,8 @@
 import { Box } from "@/components/ui/Box";
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { Text } from "@/components/ui/Text";
 import { useSignUp } from "@clerk/clerk-expo";
+import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -23,6 +25,7 @@ export default function SignUpScreen() {
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const onSignUp = async () => {
         if (!isLoaded) return;
@@ -78,10 +81,6 @@ export default function SignUpScreen() {
             flex: 1,
             backgroundColor: theme.colors.background,
         },
-        errorContainer: {
-            backgroundColor: '#fef2f2',
-            borderRadius: theme.radii.small,
-        },
         input: {
             backgroundColor: theme.colors.surface,
             borderWidth: 1,
@@ -117,11 +116,7 @@ export default function SignUpScreen() {
                         We sent a verification code to {email}
                     </Text>
 
-                    {error ? (
-                        <Box p="md" mb="md" style={styles.errorContainer}>
-                            <Text color="textHeading" style={{ color: '#dc2626' }}>{error}</Text>
-                        </Box>
-                    ) : null}
+                    <ErrorMessage message={error} />
 
                     <Box gap="md" mb="lg">
                         <TextInput
@@ -163,11 +158,7 @@ export default function SignUpScreen() {
                     Sign up to get started
                 </Text>
 
-                {error ? (
-                    <Box p="md" mb="md" style={styles.errorContainer}>
-                        <Text color="textHeading" style={{ color: '#dc2626' }}>{error}</Text>
-                    </Box>
-                ) : null}
+                <ErrorMessage message={error} />
 
                 <Box gap="md" mb="lg">
                     <TextInput
@@ -180,14 +171,32 @@ export default function SignUpScreen() {
                         keyboardType="email-address"
                     />
 
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Password"
-                        placeholderTextColor={theme.colors.textBody}
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                    />
+                    <Box style={{ position: 'relative' }}>
+                        <TextInput
+                            style={[styles.input, { paddingRight: 50 }]}
+                            placeholder="Password"
+                            placeholderTextColor={theme.colors.textBody}
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry={!showPassword}
+                        />
+                        <TouchableOpacity
+                            style={{
+                                position: 'absolute',
+                                right: 12,
+                                height: '100%',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                            }}
+                            onPress={() => setShowPassword(!showPassword)}
+                        >
+                            <Ionicons
+                                name={showPassword ? "eye-off-outline" : "eye-outline"}
+                                size={20}
+                                color={theme.colors.textBody}
+                            />
+                        </TouchableOpacity>
+                    </Box>
                 </Box>
 
                 <TouchableOpacity

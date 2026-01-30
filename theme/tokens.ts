@@ -21,6 +21,8 @@ export const lightTheme = {
         textBody: palette.grey500,     // Body copy, secondary text
         inverseText: palette.white,    // Text on dark backgrounds
         border: palette.grey100,       // Subtle borders/dividers
+        error: palette.red,            // Error text color
+        errorSurface: palette.redLight, // Error background
     },
 
     spacing: {
@@ -75,6 +77,8 @@ export const darkTheme = {
         textBody: '#B0B0B0',          // Lighter grey for body text
         inverseText: palette.black,    // Text on light backgrounds
         border: '#3A3A3A',            // Subtle borders in dark mode
+        error: palette.red,            // Error text color
+        errorSurface: '#3D1B1B',      // Darker error surface for dark mode
     },
 
     spacing: {

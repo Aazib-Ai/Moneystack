@@ -10,3 +10,5 @@ export type { TextProps } from './Text';
 export { Box } from './Box';
 export type { BoxProps } from './Box';
 
+export { ErrorMessage } from './ErrorMessage';
+
