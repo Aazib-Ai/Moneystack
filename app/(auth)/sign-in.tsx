@@ -114,9 +114,9 @@ export default function SignInScreen() {
                         disabled={loading}
                     >
                         {loading ? (
-                            <ActivityIndicator color={theme.colors.inverseText} />
+                            <ActivityIndicator color={theme.colors.secondary} />
                         ) : (
-                            <Text variant="button" color="inverseText" weight="bold">Sign In</Text>
+                            <Text variant="button" color="secondary" weight="bold">Sign In</Text>
                         )}
                     </TouchableOpacity>
 
@@ -130,14 +130,14 @@ export default function SignInScreen() {
 
                     <Box row gap="md" mb="xl">
                         <SocialButton type="google" />
-                        <SocialButton type="facebook" />
+                        <SocialButton type="apple" />
                     </Box>
 
                     <Box row center mb="xxl">
                         <Text color="textBody">Don't have an account? </Text>
                         <Link href="/(auth)/sign-up" asChild>
                             <TouchableOpacity>
-                                <Text color="primary" weight="bold">Sign up</Text>
+                                <Text color="secondary" weight="bold">Sign up</Text>
                             </TouchableOpacity>
                         </Link>
                     </Box>

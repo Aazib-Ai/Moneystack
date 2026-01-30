@@ -6,7 +6,7 @@ import { Box } from './Box';
 import { Text } from './Text';
 
 interface SocialButtonProps {
-    type: 'google' | 'facebook';
+    type: 'google' | 'apple';
     onPress?: () => void;
 }
 
@@ -14,16 +14,8 @@ export const SocialButton: React.FC<SocialButtonProps> = ({ type, onPress }) => 
     const { theme } = useUnistyles();
 
     const config = {
-        google: {
-            icon: 'logo-google',
-            label: 'Google',
-            color: '#DB4437'
-        },
-        facebook: {
-            icon: 'logo-facebook',
-            label: 'Facebook',
-            color: '#4267B2'
-        }
+        google: { icon: 'logo-google' as const, label: 'Google', color: theme.colors.secondary },
+        apple: { icon: 'logo-apple' as const, label: 'Apple', color: theme.colors.secondary }
     }[type];
 
     return (

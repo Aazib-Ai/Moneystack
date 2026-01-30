@@ -24,7 +24,7 @@ export const AuthHeader: React.FC<AuthHeaderProps> = ({ title, subtitle, pb = "x
                         center
                         style={{ borderRadius: 8 }}
                     >
-                        <Ionicons name="layers" size={20} color={theme.colors.primary} />
+                        <Ionicons name="layers" size={20} color={theme.colors.inverseText} />
                     </Box>
                     <Text variant="heading" color="secondary" weight="bold">LOGO</Text>
                 </Box>

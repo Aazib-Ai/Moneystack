@@ -1,6 +1,5 @@
 import { AuthCard, AuthHeader, Box, ErrorMessage, Input, SocialButton, Text } from "@/components/ui";
 import { useSignUp } from "@clerk/clerk-expo";
-import { Ionicons } from "@expo/vector-icons";
 import { Link, useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -143,21 +142,6 @@ export default function SignUpScreen() {
                         isPassword
                     />
 
-                    <Box row align="center" mb="lg">
-                        <TouchableOpacity
-                            onPress={() => setAgreeTerms(!agreeTerms)}
-                            style={styles.checkboxRow}
-                        >
-                            <Ionicons
-                                name={agreeTerms ? "checkbox" : "square-outline"}
-                                size={20}
-                                color={theme.colors.primary}
-                            />
-                            <Text variant="body" color="textBody" style={{ marginLeft: 8 }}>
-                                I agree with <Text weight="bold" color="textHeading">Terms & Conditions</Text>
-                            </Text>
-                        </TouchableOpacity>
-                    </Box>
 
                     <TouchableOpacity
                         style={[
@@ -169,9 +153,9 @@ export default function SignUpScreen() {
                         disabled={loading}
                     >
                         {loading ? (
-                            <ActivityIndicator color={theme.colors.inverseText} />
+                            <ActivityIndicator color={theme.colors.secondary} />
                         ) : (
-                            <Text variant="button" color="inverseText" weight="bold">Sign Up</Text>
+                            <Text variant="button" color="secondary" weight="bold">Sign Up</Text>
                         )}
                     </TouchableOpacity>
 
@@ -183,14 +167,14 @@ export default function SignUpScreen() {
 
                     <Box row gap="md" mb="xl">
                         <SocialButton type="google" />
-                        <SocialButton type="facebook" />
+                        <SocialButton type="apple" />
                     </Box>
 
                     <Box row center mb="xxl">
                         <Text color="textBody">Already have an account? </Text>
                         <Link href="/(auth)/sign-in" asChild>
                             <TouchableOpacity>
-                                <Text color="primary" weight="bold">Sign in</Text>
+                                <Text color="secondary" weight="bold">Sign in</Text>
                             </TouchableOpacity>
                         </Link>
                     </Box>
