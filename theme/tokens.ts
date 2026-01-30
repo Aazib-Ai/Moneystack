@@ -1,0 +1,66 @@
+/**
+ * Semantic Design Tokens
+ * 
+ * These map palette values to MEANING, not appearance.
+ * 
+ * Rule: Never use raw hex codes in components. Always reference theme tokens.
+ */
+
+import { palette } from './palette';
+
+export const lightTheme = {
+    colors: {
+        // Brand Identity (can change independently)
+        primary: palette.lime,        // Core brand action color
+
+        // Semantic Colors (stable meaning)
+        success: palette.lime,         // If brand → blue, success stays lime
+        background: palette.grey100,   // App background
+        surface: palette.white,        // Card/elevated surfaces
+        textHeading: palette.black,    // Headings, important text
+        textBody: palette.grey500,     // Body copy, secondary text
+        inverseText: palette.white,    // Text on dark backgrounds
+        border: palette.grey100,       // Subtle borders/dividers
+    },
+
+    spacing: {
+        xs: 4,
+        sm: 8,
+        md: 16,
+        lg: 24,
+        xl: 32,
+        xxl: 40,
+    },
+
+    radii: {
+        small: 8,        // Chips, tags
+        input: 12,       // Input fields
+        card: 24,        // Cards (soft, friendly)
+        button: 999,     // Pill-shaped buttons
+    },
+
+    typography: {
+        fontFamily: {
+            regular: 'SpaceGrotesk-Regular',
+            medium: 'SpaceGrotesk-Medium',
+            semibold: 'SpaceGrotesk-SemiBold',
+            bold: 'SpaceGrotesk-Bold',
+        },
+        fontSize: {
+            caption: 12,
+            body: 14,
+            subheading: 16,
+            heading: 20,
+            title: 28,
+            display: 36,
+        },
+        lineHeight: {
+            tight: 1.2,
+            normal: 1.5,
+            relaxed: 1.75,
+        },
+    },
+} as const;
+
+// Type export for use in components
+export type Theme = typeof lightTheme;
