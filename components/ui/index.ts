@@ -12,3 +12,8 @@ export type { BoxProps } from './Box';
 
 export { ErrorMessage } from './ErrorMessage';
 
+export { AuthCard } from './AuthCard';
+export { AuthHeader } from './AuthHeader';
+export { Input } from './Input';
+export { SocialButton } from './SocialButton';
+

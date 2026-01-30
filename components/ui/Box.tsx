@@ -14,7 +14,7 @@ import { View, ViewProps } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 type SpacingToken = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
-type ColorToken = 'background' | 'surface' | 'primary' | 'error' | 'errorSurface';
+type ColorToken = 'background' | 'surface' | 'primary' | 'secondary' | 'tertiary' | 'error' | 'errorSurface' | 'inverseText' | 'border' | 'textHeading' | 'textBody';
 
 export interface BoxProps extends ViewProps {
     // Margin
@@ -43,6 +43,10 @@ export interface BoxProps extends ViewProps {
     justify?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
     gap?: SpacingToken;
 
+    // Dimensions
+    width?: number | string;
+    height?: number | string;
+
     // Background
     bg?: ColorToken;
 }
@@ -54,6 +58,8 @@ export const Box: React.FC<BoxProps> = ({
     p, pt, pb, pl, pr, px, py,
     // Layout
     flex, row, center, align, justify, gap,
+    // Dimensions
+    width, height,
     // Background
     bg,
     // RN props
@@ -114,6 +120,10 @@ export const Box: React.FC<BoxProps> = ({
     if (align) computedStyle.alignItems = align;
     if (justify) computedStyle.justifyContent = justify;
     if (gap) computedStyle.gap = getSpacing(gap);
+
+    // Dimensions
+    if (width) computedStyle.width = width;
+    if (height) computedStyle.height = height;
 
     // Background
     if (bg) computedStyle.backgroundColor = theme.colors[bg];

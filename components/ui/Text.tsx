@@ -17,7 +17,7 @@ type TextVariant = 'display' | 'title' | 'heading' | 'subheading' | 'body' | 'ca
 
 export interface TextProps extends RNTextProps {
     variant?: TextVariant;
-    color?: 'textHeading' | 'textBody' | 'inverseText' | 'primary' | 'error';
+    color?: 'textHeading' | 'textBody' | 'inverseText' | 'primary' | 'secondary' | 'tertiary' | 'error';
     weight?: 'regular' | 'medium' | 'semibold' | 'bold';
 }
 
