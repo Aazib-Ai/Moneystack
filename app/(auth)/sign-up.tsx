@@ -1,7 +1,9 @@
 import { AuthCard, AuthHeader, Box, ErrorMessage, Input, SocialButton, Text } from "@/components/ui";
-import { useSignUp } from "@clerk/clerk-expo";
+import { useUserSync } from "@/hooks/useUserSync";
+import { useOAuth, useSignUp } from "@clerk/clerk-expo";
 import { Link, useRouter } from "expo-router";
-import { useState } from "react";
+import * as WebBrowser from "expo-web-browser";
+import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
     KeyboardAvoidingView,
@@ -12,10 +14,13 @@ import {
 } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
+WebBrowser.maybeCompleteAuthSession();
+
 export default function SignUpScreen() {
     const { signUp, setActive, isLoaded } = useSignUp();
     const router = useRouter();
     const { theme } = useUnistyles();
+    const { syncUser } = useUserSync();
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -24,7 +29,10 @@ export default function SignUpScreen() {
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
-    const [agreeTerms, setAgreeTerms] = useState(false);
+
+    // OAuth handlers
+    const { startOAuthFlow: startGoogleOAuth } = useOAuth({ strategy: "oauth_google" });
+    const { startOAuthFlow: startAppleOAuth } = useOAuth({ strategy: "oauth_apple" });
 
     const onSignUp = async () => {
         if (!isLoaded) return;
@@ -34,6 +42,7 @@ export default function SignUpScreen() {
             await signUp.create({
                 emailAddress: email,
                 password,
+                firstName: name,
             });
             await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
             setPendingVerification(true);
@@ -52,6 +61,7 @@ export default function SignUpScreen() {
             const result = await signUp.attemptEmailAddressVerification({ code });
             if (result.status === "complete") {
                 await setActive({ session: result.createdSessionId });
+                await syncUser();
                 router.replace("/(tabs)");
             } else {
                 setError("Verification incomplete. Please try again.");
@@ -62,6 +72,38 @@ export default function SignUpScreen() {
             setLoading(false);
         }
     };
+
+    const onGoogleSignUp = useCallback(async () => {
+        try {
+            setLoading(true);
+            const { createdSessionId, setActive: setOAuthActive } = await startGoogleOAuth();
+            if (createdSessionId) {
+                await setOAuthActive!({ session: createdSessionId });
+                await syncUser();
+                router.replace("/(tabs)");
+            }
+        } catch (err: any) {
+            setError(err.errors?.[0]?.message || "Google sign up failed");
+        } finally {
+            setLoading(false);
+        }
+    }, [startGoogleOAuth, syncUser]);
+
+    const onAppleSignUp = useCallback(async () => {
+        try {
+            setLoading(true);
+            const { createdSessionId, setActive: setOAuthActive } = await startAppleOAuth();
+            if (createdSessionId) {
+                await setOAuthActive!({ session: createdSessionId });
+                await syncUser();
+                router.replace("/(tabs)");
+            }
+        } catch (err: any) {
+            setError(err.errors?.[0]?.message || "Apple sign up failed");
+        } finally {
+            setLoading(false);
+        }
+    }, [startAppleOAuth, syncUser]);
 
     if (pendingVerification) {
         return (
@@ -89,9 +131,9 @@ export default function SignUpScreen() {
                             disabled={loading}
                         >
                             {loading ? (
-                                <ActivityIndicator color={theme.colors.inverseText} />
+                                <ActivityIndicator color={theme.colors.secondary} />
                             ) : (
-                                <Text variant="button" color="inverseText" weight="bold">Verify Email</Text>
+                                <Text variant="button" color="secondary" weight="bold">Verify Email</Text>
                             )}
                         </TouchableOpacity>
                     </AuthCard>
@@ -166,8 +208,8 @@ export default function SignUpScreen() {
                     </Box>
 
                     <Box row gap="md" mb="xl">
-                        <SocialButton type="google" />
-                        <SocialButton type="apple" />
+                        <SocialButton type="google" onPress={onGoogleSignUp} loading={loading} />
+                        <SocialButton type="apple" onPress={onAppleSignUp} loading={loading} />
                     </Box>
 
                     <Box row center mb="xxl">
@@ -185,10 +227,6 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-    checkboxRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
     button: {
         height: 56,
         borderRadius: 28,

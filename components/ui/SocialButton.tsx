@@ -8,9 +8,10 @@ import { Text } from './Text';
 interface SocialButtonProps {
     type: 'google' | 'apple';
     onPress?: () => void;
+    loading?: boolean;
 }
 
-export const SocialButton: React.FC<SocialButtonProps> = ({ type, onPress }) => {
+export const SocialButton: React.FC<SocialButtonProps> = ({ type, onPress, loading }) => {
     const { theme } = useUnistyles();
 
     const config = {
@@ -21,11 +22,13 @@ export const SocialButton: React.FC<SocialButtonProps> = ({ type, onPress }) => 
     return (
         <TouchableOpacity
             onPress={onPress}
+            disabled={loading}
             style={[
                 styles.button,
-                { borderColor: theme.colors.border }
+                { borderColor: theme.colors.border, opacity: loading ? 0.6 : 1 }
             ]}
         >
+
             <Box row center gap="sm">
                 <Ionicons name={config.icon as any} size={20} color={config.color} />
                 <Text variant="body" weight="medium" color="textHeading">
