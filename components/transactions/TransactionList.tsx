@@ -10,6 +10,7 @@ import { TransactionItem } from './TransactionItem';
 interface TransactionListProps {
     transactions: Transaction[];
     isLoading: boolean;
+    isRefreshing: boolean;
     isLoadingMore: boolean;
     onRefresh: () => void;
     onLoadMore: () => void;
@@ -19,6 +20,7 @@ interface TransactionListProps {
 export function TransactionList({
     transactions,
     isLoading,
+    isRefreshing,
     isLoadingMore,
     onRefresh,
     onLoadMore,
@@ -84,7 +86,7 @@ export function TransactionList({
             ListFooterComponent={ListFooterComponent}
             refreshControl={
                 <RefreshControl
-                    refreshing={isLoading && transactions.length > 0}
+                    refreshing={isRefreshing}
                     onRefresh={onRefresh}
                     tintColor={theme.colors.primary}
                 />

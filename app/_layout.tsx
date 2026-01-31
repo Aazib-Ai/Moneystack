@@ -12,6 +12,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useUserSync } from '@/hooks/useUserSync';
@@ -84,8 +85,10 @@ function InitialLayout() {
 // Root layout component - required default export for expo-router
 export default function RootLayout() {
   return (
-    <ConvexClientProvider>
-      <InitialLayout />
-    </ConvexClientProvider>
+    <SafeAreaProvider>
+      <ConvexClientProvider>
+        <InitialLayout />
+      </ConvexClientProvider>
+    </SafeAreaProvider>
   );
 }
