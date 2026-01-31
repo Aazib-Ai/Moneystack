@@ -5,11 +5,13 @@
  */
 
 import { AddTransactionSheet, FAB, TransactionList } from '@/components/transactions';
-import { Box, Text } from '@/components/ui';
+import { Box, IconSymbol, Text } from '@/components/ui';
 import { useTransactions } from '@/hooks/useTransactions';
+import { useUserSync } from '@/hooks/useUserSync';
 import { useSyncManager } from '@/services/syncManager';
+import { useAuth, useUser } from '@clerk/clerk-expo';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 export default function HomeScreen() {
@@ -17,6 +19,30 @@ export default function HomeScreen() {
   const [sheetVisible, setSheetVisible] = useState(false);
   const { transactions, isLoading, addTransaction, refresh } = useTransactions();
   const { isOnline, isSyncing } = useSyncManager();
+  const { signOut } = useAuth();
+  const { user } = useUser();
+  const { syncUser } = useUserSync();
+
+  const handleLogout = async () => {
+    try {
+      console.log("Logging out...");
+      await signOut();
+    } catch (error) {
+      console.error("Logout failed", error);
+      Alert.alert("Logout Error", "Something went wrong while signing out.");
+    }
+  };
+
+  const handleSyncUser = async () => {
+    console.log("Manual sync triggered - user:", user?.id);
+    try {
+      await syncUser();
+      Alert.alert("Sync Complete", "Check console logs and Convex dashboard for results.");
+    } catch (error) {
+      console.error("Manual sync failed:", error);
+      Alert.alert("Sync Failed", String(error));
+    }
+  };
 
   // Calculate balance summary
   const summary = useMemo(() => {
@@ -63,6 +89,20 @@ export default function HomeScreen() {
             {isSyncing && (
               <ActivityIndicator size="small" color={theme.colors.secondary} />
             )}
+            <TouchableOpacity
+              onPress={handleSyncUser}
+              style={{ padding: 8 }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <IconSymbol name="arrow.trianglehead.2.clockwise.rotate.90" size={24} color={theme.colors.secondary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleLogout}
+              style={{ padding: 8 }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <IconSymbol name="arrow.right.to.line" size={24} color={theme.colors.secondary} />
+            </TouchableOpacity>
           </Box>
         </Box>
 

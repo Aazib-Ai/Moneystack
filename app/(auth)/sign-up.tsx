@@ -3,7 +3,7 @@ import { useUserSync } from "@/hooks/useUserSync";
 import { useOAuth, useSignUp } from "@clerk/clerk-expo";
 import { Link, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     KeyboardAvoidingView,
@@ -25,14 +25,29 @@ export default function SignUpScreen() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [pendingVerification, setPendingVerification] = useState(false);
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [pendingVerification, setPendingVerification] = useState(false);
+    const [timer, setTimer] = useState(60);
+    const [canResend, setCanResend] = useState(false);
 
     // OAuth handlers
     const { startOAuthFlow: startGoogleOAuth } = useOAuth({ strategy: "oauth_google" });
     const { startOAuthFlow: startAppleOAuth } = useOAuth({ strategy: "oauth_apple" });
+
+    // Timer for resend code
+    useEffect(() => {
+        let interval: any;
+        if (pendingVerification && timer > 0 && !canResend) {
+            interval = setInterval(() => {
+                setTimer((prev) => prev - 1);
+            }, 1000);
+        } else if (timer === 0) {
+            setCanResend(true);
+        }
+        return () => clearInterval(interval);
+    }, [pendingVerification, timer, canResend]);
 
     const onSignUp = async () => {
         if (!isLoaded) return;
@@ -45,7 +60,10 @@ export default function SignUpScreen() {
                 firstName: name,
             });
             await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+            // Stay on same screen, show verification UI
             setPendingVerification(true);
+            setTimer(60);
+            setCanResend(false);
         } catch (err: any) {
             setError(err.errors?.[0]?.message || "Failed to sign up");
         } finally {
@@ -58,19 +76,72 @@ export default function SignUpScreen() {
         setLoading(true);
         setError("");
         try {
+            console.log("Attempting verification with code:", code);
+            console.log("SignUp status before verify:", signUp?.status);
+            console.log("SignUp missingFields:", JSON.stringify(signUp?.missingFields));
+            console.log("SignUp unverifiedFields:", JSON.stringify(signUp?.unverifiedFields));
+            console.log("SignUp verifications:", JSON.stringify(signUp?.verifications));
+
             const result = await signUp.attemptEmailAddressVerification({ code });
+            console.log("Verification result status:", result.status);
+            console.log("Result missingFields:", JSON.stringify(result.missingFields));
+            console.log("Result unverifiedFields:", JSON.stringify(result.unverifiedFields));
+            console.log("Created session ID:", result.createdSessionId);
+
             if (result.status === "complete") {
                 await setActive({ session: result.createdSessionId });
                 await syncUser();
                 router.replace("/(tabs)");
+            } else if (result.status === "missing_requirements") {
+                // Check what's missing
+                const missing = result.missingFields || [];
+                const unverified = result.unverifiedFields || [];
+                console.log("Missing fields:", missing);
+                console.log("Unverified fields:", unverified);
+
+                if (missing.length === 0 && unverified.length === 0) {
+                    // Email is verified, try to complete the sign up
+                    console.log("No missing fields, session might be ready. Checking...");
+                    if (result.createdSessionId) {
+                        await setActive({ session: result.createdSessionId });
+                        await syncUser();
+                        router.replace("/(tabs)");
+                        return;
+                    }
+                }
+
+                setError(`Missing: ${missing.join(', ') || 'none'}. Unverified: ${unverified.join(', ') || 'none'}`);
             } else {
-                setError("Verification incomplete. Please try again.");
+                console.log("Status not complete:", result.status);
+                setError(`Verification incomplete. Status: ${result.status}`);
             }
         } catch (err: any) {
+            console.log("Verification error:", JSON.stringify(err, null, 2));
             setError(err.errors?.[0]?.message || "Invalid verification code");
         } finally {
             setLoading(false);
         }
+    };
+
+    const onResendCode = async () => {
+        if (!canResend || !isLoaded) return;
+        setLoading(true);
+        setError("");
+        try {
+            await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+            setTimer(60);
+            setCanResend(false);
+        } catch (err: any) {
+            setError(err.errors?.[0]?.message || "Failed to resend code");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const onChangeEmail = () => {
+        setPendingVerification(false);
+        setCode("");
+        setError("");
     };
 
     const onGoogleSignUp = useCallback(async () => {
@@ -105,6 +176,7 @@ export default function SignUpScreen() {
         }
     }, [startAppleOAuth, syncUser]);
 
+    // Verification UI - shown after email/password submitted
     if (pendingVerification) {
         return (
             <KeyboardAvoidingView
@@ -124,9 +196,15 @@ export default function SignUpScreen() {
                             value={code}
                             onChangeText={setCode}
                             keyboardType="number-pad"
+                            autoFocus
                         />
+
                         <TouchableOpacity
-                            style={[styles.button, { backgroundColor: theme.colors.primary }]}
+                            style={[
+                                styles.button,
+                                { backgroundColor: theme.colors.primary },
+                                loading && { opacity: 0.7 }
+                            ]}
                             onPress={onVerify}
                             disabled={loading}
                         >
@@ -136,12 +214,36 @@ export default function SignUpScreen() {
                                 <Text variant="button" color="secondary" weight="bold">Verify Email</Text>
                             )}
                         </TouchableOpacity>
+
+                        <Box mt="xl" center>
+                            <Text color="textBody">Did not receive code?</Text>
+                            <TouchableOpacity
+                                onPress={onResendCode}
+                                disabled={!canResend || loading}
+                                style={{ marginTop: 8 }}
+                            >
+                                <Text
+                                    color={canResend ? "secondary" : "tertiary"}
+                                    weight="bold"
+                                    style={{ textDecorationLine: canResend ? 'underline' : 'none' }}
+                                >
+                                    {canResend ? "Resend Code" : `Resend in ${timer}s`}
+                                </Text>
+                            </TouchableOpacity>
+                        </Box>
+
+                        <Box mt="xxl" center mb="xl">
+                            <TouchableOpacity onPress={onChangeEmail}>
+                                <Text color="secondary" weight="medium">Wrong email? Change email</Text>
+                            </TouchableOpacity>
+                        </Box>
                     </AuthCard>
                 </ScrollView>
             </KeyboardAvoidingView>
         );
     }
 
+    // Sign-up form UI
     return (
         <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : "height"}

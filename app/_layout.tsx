@@ -50,9 +50,10 @@ function InitialLayout() {
   // Sync user to Convex when signed in
   useEffect(() => {
     if (isLoaded && isSignedIn) {
+      console.log("_layout: User is signed in, triggering syncUser");
       syncUser();
     }
-  }, [isLoaded, isSignedIn]);
+  }, [isLoaded, isSignedIn, syncUser]);
 
   useEffect(() => {
     // Only navigate when both fonts and auth are loaded
