@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useUserSync } from '@/hooks/useUserSync';
 import { ConvexClientProvider } from '@/providers/ConvexClientProvider';
 import '@/theme/unistyles'; // Initialize design system
 
@@ -29,6 +30,7 @@ function InitialLayout() {
   const segments = useSegments();
   const router = useRouter();
   const colorScheme = useColorScheme();
+  const { syncUser } = useUserSync();
 
   // Load Space Grotesk fonts
   const [fontsLoaded, fontError] = useFonts({
@@ -44,6 +46,13 @@ function InitialLayout() {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
+
+  // Sync user to Convex when signed in
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      syncUser();
+    }
+  }, [isLoaded, isSignedIn]);
 
   useEffect(() => {
     // Only navigate when both fonts and auth are loaded

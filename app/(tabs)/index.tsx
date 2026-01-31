@@ -1,107 +1,141 @@
-import { useClerk } from '@clerk/clerk-expo';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { Link } from 'expo-router';
-import { Platform, StyleSheet, TouchableOpacity } from 'react-native';
+/**
+ * Home Screen - Transaction Dashboard
+ * 
+ * Main screen showing transaction list, balance summary, and FAB for adding transactions.
+ */
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Box } from '@/components/ui';
+import { AddTransactionSheet, FAB, TransactionList } from '@/components/transactions';
+import { Box, Text } from '@/components/ui';
+import { useTransactions } from '@/hooks/useTransactions';
+import { useSyncManager } from '@/services/syncManager';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useUnistyles } from 'react-native-unistyles';
 
 export default function HomeScreen() {
-  const { signOut } = useClerk();
+  const { theme } = useUnistyles();
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const { transactions, isLoading, addTransaction, refresh } = useTransactions();
+  const { isOnline, isSyncing } = useSyncManager();
+
+  // Calculate balance summary
+  const summary = useMemo(() => {
+    const income = transactions
+      .filter((tx) => tx.type === 'income')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+
+    const expenses = transactions
+      .filter((tx) => tx.type === 'expense')
+      .reduce((sum, tx) => sum + tx.amount, 0);
+
+    const balance = income - expenses;
+
+    return { income, expenses, balance };
+  }, [transactions]);
+
+  if (isLoading) {
+    return (
+      <Box flex={1} center bg="background">
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </Box>
+    );
+  }
 
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-        <Box flex={1} />
-        <TouchableOpacity onPress={() => signOut()} style={{ padding: 8 }}>
-          <Ionicons name="log-out-outline" size={24} color="#FF3B30" />
-        </TouchableOpacity>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      {/* Header with Balance Summary */}
+      <Box bg="primary" pt="xl" pb="lg" px="lg">
+        <Box row justify="space-between" align="center" mb="md">
+          <Text variant="heading" weight="bold" color="secondary">
+            MoneyStack
+          </Text>
+          <Box row align="center" gap="xs">
+            {!isOnline && (
+              <Box
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: theme.colors.error,
+                }}
               />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+            )}
+            {isSyncing && (
+              <ActivityIndicator size="small" color={theme.colors.secondary} />
+            )}
+          </Box>
+        </Box>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {/* Balance Card */}
+        <Box
+          bg="surface"
+          p="lg"
+          style={{
+            borderRadius: theme.radii.card,
+          }}
+        >
+          <Text variant="caption" color="tertiary" style={{ marginBottom: 4 }}>
+            Total Balance
+          </Text>
+          <Text
+            variant="display"
+            weight="bold"
+            style={{
+              color:
+                summary.balance >= 0
+                  ? theme.colors.primary
+                  : theme.colors.error,
+              marginBottom: 16,
+            }}
+          >
+            PKR {summary.balance.toLocaleString()}
+          </Text>
+
+          <Box row justify="space-between">
+            <Box>
+              <Text variant="caption" color="tertiary">
+                Income
+              </Text>
+              <Text variant="subheading" weight="semibold" color="primary">
+                +{summary.income.toLocaleString()}
+              </Text>
+            </Box>
+            <Box>
+              <Text variant="caption" color="tertiary">
+                Expenses
+              </Text>
+              <Text variant="subheading" weight="semibold" color="error">
+                -{summary.expenses.toLocaleString()}
+              </Text>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+
+      {/* Transaction List */}
+      <Box flex={1}>
+        <TransactionList
+          transactions={transactions}
+          onRefresh={refresh}
+          refreshing={isLoading}
+        />
+      </Box>
+
+      {/* FAB */}
+      <FAB onPress={() => setSheetVisible(true)} />
+
+      {/* Add Transaction Sheet */}
+      <AddTransactionSheet
+        visible={sheetVisible}
+        onClose={() => setSheetVisible(false)}
+        onSubmit={addTransaction}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  container: {
+    flex: 1,
   },
 });
