@@ -18,14 +18,15 @@ class SyncManager {
     private syncInterval: ReturnType<typeof setInterval> | null = null;
 
     /**
-     * Start periodic sync (every 30 seconds when online)
+     * Start periodic sync (every 5 minutes when online)
+     * This is a fallback - most syncs happen immediately after changes
      */
     startPeriodicSync(syncFn: () => Promise<void>) {
         if (this.syncInterval) return;
 
         this.syncInterval = setInterval(async () => {
             await syncFn();
-        }, 30000); // 30 seconds
+        }, 300000); // 5 minutes (was 30 seconds)
     }
 
     /**

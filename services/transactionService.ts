@@ -241,11 +241,7 @@ class TransactionService {
             "SELECT * FROM transactions WHERE sync_status = 'pending' ORDER BY updated_at ASC"
         );
 
-        console.log('getPendingSync - raw rows:', rows);
-        const transactions = rows.map((row) => this.mapRowToTransaction(row));
-        console.log('getPendingSync - mapped transactions:', transactions);
-
-        return transactions;
+        return rows.map((row) => this.mapRowToTransaction(row));
     }
 
     /**
