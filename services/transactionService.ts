@@ -194,6 +194,9 @@ class TransactionService {
      * Get all transactions with optional filters
      */
     async getTransactions(filters?: TransactionFilters): Promise<Transaction[]> {
+        // Ensure database is ready before querying
+        await database.waitForReady();
+
         const db = database.getDb();
 
         let query = 'SELECT * FROM transactions WHERE 1=1';

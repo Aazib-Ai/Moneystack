@@ -12,18 +12,73 @@ const DB_VERSION = 2;
 
 class DatabaseService {
     private db: SQLite.SQLiteDatabase | null = null;
+    private initPromise: Promise<void> | null = null;
+    private isInitialized = false;
 
     /**
      * Initialize database and run migrations
+     * This is idempotent - safe to call multiple times
      */
     async init(): Promise<void> {
+        // Already initialized - return immediately
+        if (this.isInitialized && this.db) {
+            return;
+        }
+
+        // Initialization in progress - wait for it
+        if (this.initPromise) {
+            return this.initPromise;
+        }
+
+        // Start initialization with a lock
+        this.initPromise = this.doInit();
+
+        try {
+            await this.initPromise;
+        } finally {
+            // Keep the promise around for future callers to wait on
+            // but clear it after a successful init so we can re-init if needed
+            if (this.isInitialized) {
+                // Don't clear the promise - let others wait on it
+            } else {
+                this.initPromise = null;
+            }
+        }
+    }
+
+    /**
+     * Internal initialization logic
+     */
+    private async doInit(): Promise<void> {
         try {
             this.db = await SQLite.openDatabaseAsync(DB_NAME);
             await this.runMigrations();
+            this.isInitialized = true;
             console.log('Database initialized successfully');
         } catch (error) {
             console.error('Failed to initialize database:', error);
+            this.db = null;
+            this.isInitialized = false;
             throw error;
+        }
+    }
+
+    /**
+     * Check if database is ready
+     */
+    isReady(): boolean {
+        return this.isInitialized && this.db !== null;
+    }
+
+    /**
+     * Wait for database to be ready
+     */
+    async waitForReady(): Promise<void> {
+        if (this.isReady()) return;
+        if (this.initPromise) {
+            await this.initPromise;
+        } else {
+            await this.init();
         }
     }
 
@@ -152,6 +207,8 @@ class DatabaseService {
         if (this.db) {
             await this.db.closeAsync();
             this.db = null;
+            this.isInitialized = false;
+            this.initPromise = null;
         }
     }
 
