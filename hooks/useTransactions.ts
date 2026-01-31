@@ -3,10 +3,12 @@
  * 
  * React hook for transaction operations with local-first data access.
  * Automatically handles sync and provides optimistic updates.
+ * Uses in-memory cache to reduce SQLite reads during navigation.
  */
 
 import { database } from '@/services/database';
 import { useSyncManager } from '@/services/syncManager';
+import { transactionCache } from '@/services/transactionCache';
 import { transactionService } from '@/services/transactionService';
 import {
     CreateTransactionInput,
@@ -23,13 +25,32 @@ export function useTransactions(filters?: TransactionFilters) {
     const { syncNow } = useSyncManager();
 
     /**
-     * Load transactions from local database
+     * Load transactions from cache or local database
      */
-    const loadTransactions = async () => {
+    const loadTransactions = async (forceRefresh = false) => {
         try {
             setIsLoading(true);
+
+            // Try to use cache first (if no filters and not forcing refresh)
+            if (!forceRefresh && !filters) {
+                const cached = transactionCache.getTransactions();
+                if (cached) {
+                    console.log('useTransactions: Loading from cache');
+                    setTransactions(cached);
+                    setIsLoading(false);
+                    return;
+                }
+            }
+
+            // Load from SQLite
+            console.log('useTransactions: Loading from SQLite', forceRefresh ? '(forced)' : '');
             const data = await transactionService.getTransactions(filters);
             setTransactions(data);
+
+            // Update cache only if no filters (cache stores all transactions)
+            if (!filters) {
+                transactionCache.setTransactions(data);
+            }
         } catch (error) {
             console.error('Failed to load transactions:', error);
         } finally {
@@ -75,6 +96,9 @@ export function useTransactions(filters?: TransactionFilters) {
         try {
             const newTransaction = await transactionService.createTransaction(input);
 
+            // Update cache
+            transactionCache.addTransaction(newTransaction);
+
             // Optimistic update
             setTransactions((prev) => [newTransaction, ...prev]);
 
@@ -101,6 +125,9 @@ export function useTransactions(filters?: TransactionFilters) {
             const updated = await transactionService.updateTransaction(id, input);
 
             if (updated) {
+                // Update cache
+                transactionCache.updateTransaction(id, updated);
+
                 // Optimistic update
                 setTransactions((prev) =>
                     prev.map((tx) => (tx.id === id ? updated : tx))
@@ -126,6 +153,9 @@ export function useTransactions(filters?: TransactionFilters) {
         try {
             await transactionService.deleteTransaction(id);
 
+            // Update cache
+            transactionCache.removeTransaction(id);
+
             // Optimistic update
             setTransactions((prev) => prev.filter((tx) => tx.id !== id));
 
@@ -141,7 +171,8 @@ export function useTransactions(filters?: TransactionFilters) {
      * Refresh transactions from database
      */
     const refresh = async (): Promise<void> => {
-        await loadTransactions();
+        console.log('useTransactions: Force refreshing from SQLite');
+        await loadTransactions(true);
     };
 
     return {

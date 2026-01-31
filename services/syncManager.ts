@@ -16,6 +16,9 @@ import { transactionService } from './transactionService';
 class SyncManager {
     private isSyncing = false;
     private syncInterval: ReturnType<typeof setInterval> | null = null;
+    private hasSyncedOnce = false;
+    private lastSyncAttempt: number | null = null;
+    private readonly SYNC_DEBOUNCE_MS = 30000; // 30 seconds
 
     /**
      * Start periodic sync (every 5 minutes when online)
@@ -51,6 +54,57 @@ class SyncManager {
      */
     setIsSyncing(value: boolean) {
         this.isSyncing = value;
+        if (!value && !this.hasSyncedOnce) {
+            this.hasSyncedOnce = true;
+            console.log('SyncManager: First sync completed');
+        }
+    }
+
+    /**
+     * Check if should allow sync (debouncing)
+     */
+    shouldAllowSync(): boolean {
+        if (this.isSyncing) {
+            console.log('SyncManager: Already syncing, skipping');
+            return false;
+        }
+
+        if (this.lastSyncAttempt) {
+            const timeSinceLastSync = Date.now() - this.lastSyncAttempt;
+            if (timeSinceLastSync < this.SYNC_DEBOUNCE_MS) {
+                console.log('SyncManager: Sync debounced, last attempt was', timeSinceLastSync, 'ms ago');
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Record sync attempt
+     */
+    recordSyncAttempt() {
+        this.lastSyncAttempt = Date.now();
+    }
+
+    /**
+     * Get sync state
+     */
+    getSyncState() {
+        return {
+            isSyncing: this.isSyncing,
+            hasSyncedOnce: this.hasSyncedOnce,
+            lastSyncAttempt: this.lastSyncAttempt,
+        };
+    }
+
+    /**
+     * Reset sync state (e.g., on logout)
+     */
+    resetSyncState() {
+        this.hasSyncedOnce = false;
+        this.lastSyncAttempt = null;
+        console.log('SyncManager: Sync state reset');
     }
 }
 
@@ -73,7 +127,12 @@ export function useSyncManager() {
      * Sync pending transactions to Convex
      */
     const syncPendingTransactions = async () => {
-        if (!isSignedIn || !isOnline || syncManager.getIsSyncing()) {
+        if (!isSignedIn || !isOnline) {
+            return;
+        }
+
+        // Check debouncing
+        if (!syncManager.shouldAllowSync()) {
             return;
         }
 
@@ -85,12 +144,16 @@ export function useSyncManager() {
 
         try {
             syncManager.setIsSyncing(true);
+            syncManager.recordSyncAttempt();
+
             const pending = await transactionService.getPendingSync();
 
             if (pending.length === 0) {
                 setLastSyncTime(Date.now());
                 return;
             }
+
+            console.log(`SyncManager: Syncing ${pending.length} pending transactions`);
 
             // Bulk sync all pending transactions
             const results = await bulkSync({
@@ -124,6 +187,12 @@ export function useSyncManager() {
                 console.log(`Synced ${results.length} transactions`);
             }
         } catch (error: any) {
+            // Check if database not initialized yet (race condition on app start)
+            if (error?.message?.includes('Database not initialized')) {
+                console.log('SyncManager: Database not ready yet, will retry later');
+                return;
+            }
+
             // Only log non-auth errors
             if (!error?.message?.includes('auth')) {
                 console.error('Sync failed:', error);

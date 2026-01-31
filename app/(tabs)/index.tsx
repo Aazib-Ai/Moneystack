@@ -8,7 +8,8 @@ import { AddTransactionSheet, FAB, TransactionList } from '@/components/transact
 import { Box, IconSymbol, Text } from '@/components/ui';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useUserSync } from '@/hooks/useUserSync';
-import { useSyncManager } from '@/services/syncManager';
+import { syncManager, useSyncManager } from '@/services/syncManager';
+import { transactionCache } from '@/services/transactionCache';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -21,12 +22,19 @@ export default function HomeScreen() {
   const { isOnline, isSyncing } = useSyncManager();
   const { signOut } = useAuth();
   const { user } = useUser();
-  const { syncUser } = useUserSync();
+  const { syncUser, resetSync } = useUserSync();
 
   const handleLogout = async () => {
     try {
       console.log("Logging out...");
+
+      // Clear all local state
+      transactionCache.clear();
+      syncManager.resetSyncState();
+      resetSync();
+
       await signOut();
+      console.log("Logout complete");
     } catch (error) {
       console.error("Logout failed", error);
       Alert.alert("Logout Error", "Something went wrong while signing out.");
