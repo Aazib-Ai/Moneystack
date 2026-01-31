@@ -19,6 +19,10 @@ const MAPPING = {
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
   'arrow.right.to.line': 'logout',
+  'creditcard.fill': 'credit-card',
+  'chart.bar.fill': 'bar-chart',
+  'person.fill': 'person',
+  'gearshape.fill': 'settings',
 } as IconMapping;
 
 /**
