@@ -81,4 +81,6 @@ export interface TransactionFilters {
     endDate?: number;
     categoryId?: string;
     searchQuery?: string;          // Search in note, merchant
+    limit?: number;                // Pagination limit
+    offset?: number;               // Pagination offset
 }

@@ -1,5 +1,5 @@
-export { AddTransactionSheet } from './AddTransactionSheet';
-export { FAB } from './FAB';
-export { TransactionCard } from './TransactionCard';
-export { TransactionList } from './TransactionList';
+export * from './AddTransactionSheet';
+export * from './FAB';
+export * from './TransactionItem';
+export * from './TransactionList';
 

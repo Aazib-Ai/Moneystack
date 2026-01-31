@@ -227,6 +227,17 @@ class TransactionService {
 
         query += ' ORDER BY date DESC';
 
+        // Add Pagination
+        if (filters?.limit) {
+            query += ' LIMIT ?';
+            params.push(filters.limit);
+        }
+
+        if (filters?.offset) {
+            query += ' OFFSET ?';
+            params.push(filters.offset);
+        }
+
         const rows = await db.getAllAsync<any>(query, params);
         return rows.map((row) => this.mapRowToTransaction(row));
     }

@@ -8,7 +8,7 @@
 import * as SQLite from 'expo-sqlite';
 
 const DB_NAME = 'moneystack.db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 class DatabaseService {
     private db: SQLite.SQLiteDatabase | null = null;
@@ -51,6 +51,9 @@ class DatabaseService {
         // Apply migrations
         if (currentVersion < 1) {
             await this.migrateToV1();
+        }
+        if (currentVersion < 2) {
+            await this.migrateToV2();
         }
     }
 
@@ -111,6 +114,25 @@ class DatabaseService {
         );
 
         console.log('Migration V1 completed');
+    }
+
+    /**
+     * Migration V2: Add index for category_id
+     */
+    private async migrateToV2(): Promise<void> {
+        if (!this.db) throw new Error('Database not initialized');
+
+        await this.db.execAsync(`
+            CREATE INDEX IF NOT EXISTS idx_transactions_category_id ON transactions(category_id);
+        `);
+
+        // Record migration
+        await this.db.runAsync(
+            'INSERT INTO migrations (version, applied_at) VALUES (?, ?)',
+            [2, Date.now()]
+        );
+
+        console.log('Migration V2 completed');
     }
 
     /**
