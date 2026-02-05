@@ -1,9 +1,9 @@
 import { Box, Text } from '@/components/ui';
 import { Transaction } from '@/types/transaction';
-import { groupTransactionsByDate } from '@/utils/transactionGrouping';
+import { DailyGroup, groupTransactionsByDate } from '@/utils/transactionGrouping';
 import { FlashList } from '@shopify/flash-list';
-import React, { useMemo } from 'react';
-import { ActivityIndicator, RefreshControl } from 'react-native';
+import React, { Fragment, useMemo } from 'react';
+import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 import { TransactionItem } from './TransactionItem';
 
@@ -30,22 +30,41 @@ export function TransactionList({
 
     const data = useMemo(() => groupTransactionsByDate(transactions), [transactions]);
 
-    const renderItem = ({ item }: { item: string | Transaction }) => {
-        if (typeof item === 'string') {
-            // sticky header or simple header
-            return (
-                <Box px="xs" pt="md" pb="sm">
-                    <Text variant="subheading" weight="bold" color="textBody" style={{ opacity: 0.8 }}>
-                        {item}
+    const renderItem = ({ item }: { item: DailyGroup }) => {
+        return (
+            <Box mb="sm">
+                {/* Date Header - Anchor for the transactions below (Law of Proximity) */}
+                <Box px="xs" pb="sm" pt="md">
+                    <Text weight="bold" color="textHeading" style={{ fontSize: 18, letterSpacing: -0.3 }}>
+                        {item.dateLabel}
                     </Text>
                 </Box>
-            );
-        }
-        return <TransactionItem transaction={item} onPress={onTransactionPress} />;
-    };
 
-    const getItemType = (item: string | Transaction) => {
-        return typeof item === 'string' ? 'sectionHeader' : 'row';
+                {/* Transactions flow naturally on background */}
+                <Box>
+                    {item.transactions.map((tx, index) => (
+                        <Fragment key={tx.id}>
+                            <TransactionItem
+                                transaction={tx}
+                                onPress={onTransactionPress}
+                            />
+                            {/* Modern Inset Divider - Preserves icon flow */}
+                            {index < item.transactions.length - 1 && (
+                                <View
+                                    style={{
+                                        height: 1,
+                                        backgroundColor: theme.colors.textBody,
+                                        marginLeft: 64, // Inset to clear icon container
+                                        marginRight: 16,
+                                        opacity: 0.2
+                                    }}
+                                />
+                            )}
+                        </Fragment>
+                    ))}
+                </Box>
+            </Box>
+        );
     };
 
     const ListEmptyComponent = () => {
@@ -76,10 +95,13 @@ export function TransactionList({
         <FlashList
             data={data}
             renderItem={renderItem}
-            getItemType={getItemType}
-            estimatedItemSize={80}
-            keyExtractor={(item, index) => typeof item === 'string' ? item : item.id}
-            contentContainerStyle={{ paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.xl }}
+            estimatedItemSize={200} // Increased for groups
+            keyExtractor={(item) => item.dateLabel}
+            contentContainerStyle={{
+                paddingHorizontal: theme.spacing.md,
+                paddingTop: theme.spacing.md,
+                paddingBottom: theme.spacing.xl
+            }}
             onEndReached={onLoadMore}
             onEndReachedThreshold={0.5}
             ListEmptyComponent={ListEmptyComponent}

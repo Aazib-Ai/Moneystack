@@ -10,7 +10,7 @@ import { Box, IconSymbol, Text } from '@/components/ui';
 import { useInfiniteTransactions } from '@/hooks/useInfiniteTransactions';
 import { TransactionType } from '@/types/transaction';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
@@ -51,78 +51,78 @@ export default function TransactionPage() {
 
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-            {/* Header - Clean, White/Black, No Lime Background */}
-            <Box px="lg" pt="lg" pb="sm" style={{ paddingTop: insets.top + (theme.spacing.lg || 24) }}>
-                <Text variant="title" weight="bold" color="textHeading" style={{ marginBottom: 24, fontSize: 32 }}>
+            {/* Header - Compact & Integrated */}
+            <Box px="lg" pt="md" style={{ paddingTop: insets.top + 8 }}>
+                <Text variant="title" weight="bold" color="textHeading" style={{ marginBottom: 12, fontSize: 28, letterSpacing: -0.5 }}>
                     Transactions
                 </Text>
 
-                {/* Search Bar - Modern with soft shadow and better spacing */}
+                {/* Search Bar - Slimmer height & Higher Contrast */}
                 <Box
                     row
                     align="center"
                     px="md"
-                    mb="lg"
+                    mb="md"
                     style={{
-                        height: 56,
-                        borderRadius: 20,
+                        height: 48,
+                        borderRadius: 50, // Pill Shape (Shape Consistency)
                         backgroundColor: theme.colors.surface,
-                        // Soft Shadow
+                        borderWidth: 1,
+                        borderColor: theme.colors.border,
+                        // Modern Shadow - Crisper
                         shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.03,
-                        shadowRadius: 10,
-                        elevation: 2,
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.05,
+                        shadowRadius: 3,
+                        elevation: 1,
                     }}
                 >
-                    <IconSymbol name="magnifyingglass" size={22} color={theme.colors.textBody} />
+                    <IconSymbol name="magnifyingglass" size={18} color={theme.colors.textHeading} />
                     <TextInput
                         style={{
                             flex: 1,
-                            marginLeft: 12,
+                            marginLeft: 10,
                             color: theme.colors.textHeading,
                             fontFamily: theme.typography.fontFamily.medium,
                             fontSize: 16,
+                            padding: 0,
+                            paddingTop: 2, // Optical centering fix (v6)
                         }}
-                        placeholder="Search transactions..."
-                        placeholderTextColor={theme.colors.textBody}
+                        placeholder="Search notes or categories..."
+                        placeholderTextColor={theme.colors.textBody} // Directly using textBody for contrast
                         value={searchText}
                         onChangeText={handleSearchChange}
                     />
                     {searchText.length > 0 && (
                         <TouchableOpacity onPress={() => handleSearchChange('')}>
-                            <IconSymbol name="xmark.circle.fill" size={20} color={theme.colors.textBody} />
+                            <IconSymbol name="xmark.circle.fill" size={16} color={theme.colors.textBody} />
                         </TouchableOpacity>
                     )}
                 </Box>
 
-                {/* Filters - Matching the pill design with Lime active state */}
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12, paddingBottom: 12 }}
-                >
+                {/* Tabs - Compact & Interactive */}
+                <Box row gap="sm" pb="sm">
                     {FILTER_OPTIONS.map((option) => {
                         const isActive = activeTab === option.value;
                         return (
                             <TouchableOpacity
                                 key={option.value}
                                 onPress={() => handleTabChange(option.value)}
-                                activeOpacity={0.8}
+                                activeOpacity={0.7}
                                 style={{
-                                    paddingHorizontal: 28,
-                                    paddingVertical: 12,
-                                    borderRadius: 99,
-                                    backgroundColor: isActive ? theme.colors.primary : 'transparent',
-                                    // Subtle border if inactive to match image structure
-                                    borderWidth: isActive ? 0 : 0,
+                                    paddingHorizontal: 16,
+                                    paddingVertical: 8,
+                                    borderRadius: 50, // Pill Shape (Shape Consistency)
+                                    backgroundColor: isActive ? theme.colors.primary : theme.colors.surface,
+                                    borderWidth: 1,
+                                    borderColor: isActive ? theme.colors.primary : theme.colors.border,
                                 }}
                             >
                                 <Text
                                     weight="bold"
                                     style={{
                                         color: isActive ? theme.colors.secondary : theme.colors.textBody,
-                                        fontSize: 16,
+                                        fontSize: 13,
                                     }}
                                 >
                                     {option.label}
@@ -130,10 +130,10 @@ export default function TransactionPage() {
                             </TouchableOpacity>
                         );
                     })}
-                </ScrollView>
+                </Box>
             </Box>
 
-            {/* List - Clean, no extra padding */}
+            {/* List Container */}
             <Box flex={1}>
                 <TransactionList
                     transactions={transactions}

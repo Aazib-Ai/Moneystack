@@ -18,11 +18,11 @@ export const lightTheme = {
         background: palette.grey100,   // App background
         surface: palette.white,        // Card/elevated surfaces
         textHeading: palette.black,    // Headings, important text
-        textBody: palette.grey500,     // Body copy, secondary text
+        textBody: palette.grey600,     // Body copy, secondary text (darkened v7)
         inverseText: palette.white,    // Text on dark backgrounds
         border: palette.grey100,       // Subtle borders/dividers
         secondary: palette.black,     // Secondary brand color
-        tertiary: palette.grey500,    // Tertiary/Neutral color
+        tertiary: palette.grey600,    // Tertiary/Neutral color
         error: palette.red,            // Error text color
         errorSurface: palette.redLight, // Error background
     },

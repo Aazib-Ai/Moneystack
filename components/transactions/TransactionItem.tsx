@@ -32,72 +32,81 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
         <TouchableOpacity
             onPress={() => onPress?.(transaction)}
             activeOpacity={0.7}
-            style={{ marginBottom: 16 }}
+            style={{ width: '100%' }}
         >
             <Box
                 row
                 align="center"
                 justify="space-between"
-                p="md"
-                style={{
-                    backgroundColor: theme.colors.surface,
-                    borderRadius: 24, // Soft premium roundness matching image
-                    // Soft Shadow
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.04,
-                    shadowRadius: 12,
-                    elevation: 3,
-                }}
+                py="md"
+                px="sm"
             >
                 {/* Left: Icon and Details */}
                 <Box row align="center" gap="md" style={{ flex: 1 }}>
+                    {/* Icon Container - Sleeker circular design for list row */}
                     <Box
                         center
                         style={{
-                            width: 52,
-                            height: 52,
-                            borderRadius: 16,
+                            width: 44,
+                            height: 44,
+                            borderRadius: 14,
                             backgroundColor: catStyle.bgColor,
                         }}
                     >
                         <Ionicons
                             name={catStyle.icon as any}
-                            size={26}
+                            size={20}
                             color={catStyle.color}
                         />
                     </Box>
 
-                    <Box style={{ flex: 1 }}>
+                    <Box style={{ flex: 1, marginTop: 1 }}> {/* Minor 1px shift for vertical centering calibration */}
                         <Text
-                            variant="subheading"
-                            weight="bold"
+                            weight="bold" // Sharp black title
                             color="textHeading"
                             numberOfLines={1}
-                            style={{ fontSize: 17, marginBottom: 2 }}
+                            style={{
+                                fontSize: 16,
+                                marginBottom: 1,
+                                letterSpacing: -0.2,
+                                textTransform: 'capitalize', // Auto-Capitalization (v6)
+                            }}
                         >
                             {transaction.note || catStyle.label}
                         </Text>
-                        <Text variant="caption" color="textBody" weight="medium">
+                        <Text
+                            variant="caption"
+                            color="textBody"
+                            weight="medium"
+                            style={{ textTransform: 'capitalize' }} // Consistency (v7)
+                        >
                             {catStyle.label}
                         </Text>
                     </Box>
                 </Box>
 
-                {/* Right: Amount */}
-                <Box align="flex-end">
+                {/* Right: Amount - Visual Hierarchy (v6: Tight Syntax) */}
+                <Box row align="center" justify="flex-end">
                     <Text
-                        variant="heading"
+                        style={{
+                            color: theme.colors.textBody,
+                            fontSize: 12,
+                            marginRight: 4, // PKR +121.00 gap (approx 4px)
+                            fontFamily: theme.typography.fontFamily.medium,
+                            marginBottom: -1, // Visual alignment
+                        }}
+                    >
+                        {transaction.currency === 'USD' ? '$' : transaction.currency}
+                    </Text>
+                    <Text
                         weight="bold"
                         style={{
                             color: amountColor,
-                            fontSize: 18,
-                            letterSpacing: -0.5,
+                            fontSize: 17,
+                            letterSpacing: -0.4,
                         }}
                     >
-                        {isExpense ? '-' : '+'}
-                        {transaction.currency === 'USD' ? '$' : transaction.currency + ' '}
-                        {formattedAmount}
+                        {isExpense ? '-' : '+'}{formattedAmount}
                     </Text>
                 </Box>
             </Box>
