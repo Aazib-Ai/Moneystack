@@ -2,7 +2,13 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-## Get started
+## 📚 Documentation
+
+- **[Coding Standards](./CODING_STANDARDS.md)** - Theme system rules, project structure, and best practices for AI agents and developers
+- **Architecture**: See `theme/` directory for the centralized color system
+- **Components**: Check `components/ui/` for reusable UI primitives
+
+## 🚀 Getting Started
 
 1. Install dependencies
 
