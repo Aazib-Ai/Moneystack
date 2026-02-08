@@ -202,7 +202,10 @@ export default function SignUpScreen() {
                         <TouchableOpacity
                             style={[
                                 styles.button,
-                                { backgroundColor: theme.colors.primary },
+                                {
+                                    backgroundColor: theme.colors.primary,
+                                    shadowColor: theme.colors.shadow,
+                                },
                                 loading && { opacity: 0.7 }
                             ]}
                             onPress={onVerify}
@@ -290,7 +293,10 @@ export default function SignUpScreen() {
                     <TouchableOpacity
                         style={[
                             styles.button,
-                            { backgroundColor: theme.colors.primary },
+                            {
+                                backgroundColor: theme.colors.primary,
+                                shadowColor: theme.colors.shadow,
+                            },
                             loading && { opacity: 0.7 }
                         ]}
                         onPress={onSignUp}
@@ -334,7 +340,6 @@ const styles = StyleSheet.create({
         borderRadius: 28,
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
         shadowRadius: 8,

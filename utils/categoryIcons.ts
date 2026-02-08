@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { palette } from '../theme/palette';
 
 export interface CategoryStyle {
     icon: keyof typeof Ionicons.glyphMap;
@@ -10,62 +11,62 @@ export interface CategoryStyle {
 const CATEGORY_MAP: Record<string, CategoryStyle> = {
     'shopping': {
         icon: 'cart',
-        color: '#E91E63',
-        bgColor: '#FCE4EC',
+        color: palette.categoryPink,
+        bgColor: palette.categoryPinkLight,
         label: 'Shopping'
     },
     'food': {
         icon: 'restaurant',
-        color: '#FF9800',
-        bgColor: '#FFF3E0',
+        color: palette.categoryOrange,
+        bgColor: palette.categoryOrangeLight,
         label: 'Food & Dining'
     },
     'transport': {
         icon: 'bus',
-        color: '#2196F3',
-        bgColor: '#E3F2FD',
+        color: palette.categoryBlue,
+        bgColor: palette.categoryBlueLight,
         label: 'Transportation'
     },
     'entertainment': {
         icon: 'play-circle',
-        color: '#9C27B0',
-        bgColor: '#F3E5F5',
+        color: palette.categoryPurple,
+        bgColor: palette.categoryPurpleLight,
         label: 'Entertainment'
     },
     'health': {
         icon: 'medical',
-        color: '#4CAF50',
-        bgColor: '#E8F5E9',
+        color: palette.categoryGreen,
+        bgColor: palette.categoryGreenLight,
         label: 'Health & Fitness'
     },
     'income': {
         icon: 'cash',
-        color: '#2E7D32',
-        bgColor: '#E8F5E9',
+        color: palette.categoryDeepGreen,
+        bgColor: palette.categoryGreenLight,
         label: 'Income'
     },
     'clothing': {
         icon: 'shirt',
-        color: '#673AB7',
-        bgColor: '#EDE7F6',
+        color: palette.categoryDeepPurple,
+        bgColor: palette.categoryDeepPurpleLight,
         label: 'Clothing'
     },
     'subscription': {
         icon: 'videocam',
-        color: '#F44336',
-        bgColor: '#FFEBEE',
+        color: palette.red,
+        bgColor: palette.categoryRedLight,
         label: 'Subscription'
     },
     'services': {
         icon: 'construct',
-        color: '#607D8B',
-        bgColor: '#ECEFF1',
+        color: palette.categoryGrey,
+        bgColor: palette.categoryGreyLight,
         label: 'Services'
     },
     'uncategorized': {
         icon: 'help-circle',
-        color: '#9E9E9E',
-        bgColor: '#F5F5F5',
+        color: palette.categoryNeutral,
+        bgColor: palette.categoryNeutralLight,
         label: 'Uncategorized'
     }
 };

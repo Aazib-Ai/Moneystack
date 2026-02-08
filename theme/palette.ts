@@ -19,5 +19,39 @@ export const palette = {
     red: '#FF4C4C',       // Danger/Error Red
     redLight: '#FFF0F0',  // Very light red for background surfaces
 
+    // Semantic Amount Colors
+    expenseRed: '#d32f2f',
+    incomeGreen: '#388e3c',
+
+    // Category Colors
+    categoryPink: '#E91E63',
+    categoryPinkLight: '#FCE4EC',
+    categoryOrange: '#FF9800',
+    categoryOrangeLight: '#FFF3E0',
+    categoryBlue: '#2196F3',
+    categoryBlueLight: '#E3F2FD',
+    categoryPurple: '#9C27B0',
+    categoryPurpleLight: '#F3E5F5',
+    categoryGreen: '#4CAF50',
+    categoryGreenLight: '#E8F5E9',
+    categoryDeepGreen: '#2E7D32',
+    categoryDeepPurple: '#673AB7',
+    categoryDeepPurpleLight: '#EDE7F6',
+    categoryRedLight: '#FFEBEE',
+    categoryGrey: '#607D8B',
+    categoryGreyLight: '#ECEFF1',
+    categoryNeutral: '#9E9E9E',
+    categoryNeutralLight: '#F5F5F5',
+
+    // UI Colors
+    shadow: '#000000',
+    linkBlue: '#0a7ea4',
+
+    // Dark Mode Specific
+    darkSurface: '#2A2A2A',
+    darkBorder: '#3A3A3A',
+    darkTextBody: '#B0B0B0',
+    darkErrorSurface: '#3D1B1B',
+
     // Future-proof: Add new colors here without touching theme tokens
 } as const;

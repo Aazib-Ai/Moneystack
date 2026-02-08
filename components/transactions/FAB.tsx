@@ -22,6 +22,7 @@ export const FAB: React.FC<FABProps> = ({ onPress }) => {
                 styles.fab,
                 {
                     backgroundColor: theme.colors.primary,
+                    shadowColor: theme.colors.shadow,
                 },
             ]}
             onPress={onPress}
@@ -32,6 +33,8 @@ export const FAB: React.FC<FABProps> = ({ onPress }) => {
     );
 };
 
+// Note: shadowColor cannot use theme directly in StyleSheet.create
+// It's extracted to inline style in the component above
 const styles = StyleSheet.create({
     fab: {
         position: 'absolute',
@@ -43,7 +46,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         elevation: 8,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 8,

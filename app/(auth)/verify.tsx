@@ -156,7 +156,10 @@ export default function VerifyScreen() {
                     <TouchableOpacity
                         style={[
                             styles.button,
-                            { backgroundColor: theme.colors.primary },
+                            {
+                                backgroundColor: theme.colors.primary,
+                                shadowColor: theme.colors.shadow,
+                            },
                             loading && { opacity: 0.7 }
                         ]}
                         onPress={onVerify}
@@ -204,7 +207,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         marginTop: 10,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
         shadowRadius: 8,

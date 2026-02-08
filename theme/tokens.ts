@@ -25,6 +25,14 @@ export const lightTheme = {
         tertiary: palette.grey600,    // Tertiary/Neutral color
         error: palette.red,            // Error text color
         errorSurface: palette.redLight, // Error background
+
+        // Transaction Amount Colors
+        expense: palette.expenseRed,   // Expense amount color
+        income: palette.incomeGreen,   // Income amount color
+
+        // UI Elements
+        shadow: palette.shadow,        // Shadow color
+        link: palette.linkBlue,        // Link text color
     },
 
     spacing: {
@@ -74,15 +82,23 @@ export const darkTheme = {
         // Semantic Colors (inverted for dark mode)
         success: palette.lime,         // Consistent success color
         background: palette.black,     // Dark background
-        surface: '#2A2A2A',           // Elevated surfaces (slightly lighter than bg)
+        surface: palette.darkSurface,  // Elevated surfaces (slightly lighter than bg)
         textHeading: palette.white,    // Light headings for contrast
-        textBody: '#B0B0B0',          // Lighter grey for body text
+        textBody: palette.darkTextBody, // Lighter grey for body text
         inverseText: palette.black,    // Text on light backgrounds
-        border: '#3A3A3A',            // Subtle borders in dark mode
+        border: palette.darkBorder,    // Subtle borders in dark mode
         secondary: palette.white,     // Inverted secondary
-        tertiary: '#B0B0B0',          // Lighter grey for dark mode
+        tertiary: palette.darkTextBody, // Lighter grey for dark mode
         error: palette.red,            // Error text color
-        errorSurface: '#3D1B1B',      // Darker error surface for dark mode
+        errorSurface: palette.darkErrorSurface, // Darker error surface for dark mode
+
+        // Transaction Amount Colors
+        expense: palette.expenseRed,   // Expense amount color
+        income: palette.incomeGreen,   // Income amount color
+
+        // UI Elements
+        shadow: palette.shadow,        // Shadow color
+        link: palette.linkBlue,        // Link text color
     },
 
     spacing: {

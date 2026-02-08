@@ -20,7 +20,7 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
     // Color Logic matching the image:
     // Expenses: Deep Red (-$XXX.XX)
     // Income: Deep Green (+$XXX.XX)
-    const amountColor = isExpense ? '#d32f2f' : '#388e3c';
+    const amountColor = isExpense ? theme.colors.expense : theme.colors.income;
 
     // Helper for amounts
     const formattedAmount = transaction.amount.toLocaleString(undefined, {

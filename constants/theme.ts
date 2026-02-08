@@ -1,6 +1,11 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * @deprecated This file is deprecated. Use the Unistyles theme system instead:
+ * - Import palette from '@/theme/palette' for raw colors
+ * - Use useUnistyles() hook to access theme.colors for semantic tokens
+ * - See theme/tokens.ts for the complete theme system
+ * 
+ * This file is kept only for legacy components (ThemedText, ThemedView, Collapsible)
+ * that haven't been migrated to the new UI system yet.
  */
 
 import { Platform } from 'react-native';
