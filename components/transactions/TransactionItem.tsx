@@ -60,7 +60,8 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
                         />
                     </Box>
 
-                    <Box style={{ flex: 1, marginTop: 1 }}> {/* Minor 1px shift for vertical centering calibration */}
+                    {/* Minor 1px shift for vertical centering calibration */}
+                    <Box style={{ flex: 1, marginTop: 1 }}>
                         <Text
                             weight="bold" // Sharp black title
                             color="textHeading"

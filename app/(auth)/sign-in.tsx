@@ -44,6 +44,20 @@ export default function SignInScreen() {
                 await setActive({ session: result.createdSessionId });
                 await syncUser();
                 router.replace("/(tabs)");
+            } else if (result.status === "needs_second_factor") {
+                // Email verification required - prepare and send verification code
+                await signIn.prepareSecondFactor({
+                    strategy: "email_code",
+                });
+                router.push({
+                    pathname: "/(auth)/verify",
+                    params: {
+                        type: "sign-in-2fa",
+                        email: email
+                    }
+                });
+            } else if (result.status === "needs_first_factor") {
+                setError("Please verify your email address first.");
             } else {
                 setError("Something went wrong. Please try again.");
             }

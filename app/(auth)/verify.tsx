@@ -14,7 +14,7 @@ import {
 import { useUnistyles } from "react-native-unistyles";
 
 export default function VerifyScreen() {
-    const { type, email } = useLocalSearchParams<{ type: "signup" | "forgot-password"; email: string }>();
+    const { type, email } = useLocalSearchParams<{ type: "signup" | "forgot-password" | "sign-in-2fa"; email: string }>();
     const { signUp, setActive: setSignUpActive, isLoaded: isSignUpLoaded } = useSignUp();
     const { signIn, setActive: setSignInActive, isLoaded: isSignInLoaded } = useSignIn();
     const router = useRouter();
@@ -70,7 +70,31 @@ export default function VerifyScreen() {
             } finally {
                 setLoading(false);
             }
+        } else if (type === "sign-in-2fa") {
+            // Handle second factor verification for sign-in
+            if (!isSignInLoaded) return;
+            setLoading(true);
+            setError("");
+            try {
+                const result = await signIn.attemptSecondFactor({
+                    strategy: "email_code",
+                    code,
+                });
+
+                if (result.status === "complete") {
+                    await setSignInActive({ session: result.createdSessionId });
+                    await syncUser();
+                    router.replace("/(tabs)");
+                } else {
+                    setError("Something went wrong. Please try again.");
+                }
+            } catch (err: any) {
+                setError(err.errors?.[0]?.message || "Invalid verification code");
+            } finally {
+                setLoading(false);
+            }
         } else {
+            // Handle forgot-password flow
             if (!isSignInLoaded) return;
             setLoading(true);
             setError("");
@@ -103,6 +127,8 @@ export default function VerifyScreen() {
         try {
             if (type === "signup") {
                 await signUp?.prepareEmailAddressVerification({ strategy: "email_code" });
+            } else if (type === "sign-in-2fa") {
+                await signIn?.prepareSecondFactor({ strategy: "email_code" });
             } else {
                 await signIn?.create({
                     strategy: "reset_password_email_code",
@@ -151,6 +177,14 @@ export default function VerifyScreen() {
                             onChangeText={setPassword}
                             isPassword
                         />
+                    )}
+
+                    {type === "sign-in-2fa" && (
+                        <Box mb="md">
+                            <Text color="textBody" style={{ textAlign: 'center' }}>
+                                Enter the verification code sent to your email to complete sign-in.
+                            </Text>
+                        </Box>
                     )}
 
                     <TouchableOpacity

@@ -164,8 +164,11 @@ export default function HomeScreen() {
       <Box flex={1}>
         <TransactionList
           transactions={transactions}
+          isLoading={isLoading}
+          isRefreshing={false}
+          isLoadingMore={false}
           onRefresh={refresh}
-          refreshing={isLoading}
+          onLoadMore={() => { }}
         />
       </Box>
 

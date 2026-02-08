@@ -95,7 +95,7 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({ transaction })
                     color: isIncome ? theme.colors.primary : theme.colors.error,
                 }}
             >
-                {isIncome ? '+' : '-'} {amountStr}
+                {isIncome ? '+' : '-'}{` ${amountStr}`}
             </Text>
         </Box>
     );

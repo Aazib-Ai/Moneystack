@@ -29,7 +29,7 @@ class SyncManager {
 
         this.syncInterval = setInterval(async () => {
             await syncFn();
-        }, 300000); // 5 minutes (was 30 seconds)
+        }, 120000); // 2 minutes (was 5 minutes)
     }
 
     /**

@@ -60,7 +60,7 @@ class TransactionService {
         console.log('Transaction object created:', transaction);
 
         // Insert into database
-        await db.runAsync(
+        db.executeSync(
             `INSERT INTO transactions (
         id, type, amount, currency, note, category_id, date,
         created_at, updated_at, sync_status, source
@@ -83,7 +83,7 @@ class TransactionService {
         console.log('Transaction inserted into database');
 
         // Add to sync queue
-        await db.runAsync(
+        db.executeSync(
             'INSERT INTO sync_queue (transaction_id, operation, created_at) VALUES (?, ?, ?)',
             [transaction.id, 'create', now]
         );
@@ -140,13 +140,13 @@ class TransactionService {
         values.push(now, 'pending');
         values.push(id);
 
-        await db.runAsync(
+        db.executeSync(
             `UPDATE transactions SET ${updates.join(', ')} WHERE id = ?`,
             values
         );
 
         // Add to sync queue
-        await db.runAsync(
+        db.executeSync(
             'INSERT INTO sync_queue (transaction_id, operation, created_at) VALUES (?, ?, ?)',
             [id, 'update', now]
         );
@@ -162,13 +162,13 @@ class TransactionService {
         const now = Date.now();
 
         // Mark as pending deletion
-        await db.runAsync(
+        db.executeSync(
             'UPDATE transactions SET sync_status = ?, updated_at = ? WHERE id = ?',
             ['pending', now, id]
         );
 
         // Add to sync queue
-        await db.runAsync(
+        db.executeSync(
             'INSERT INTO sync_queue (transaction_id, operation, created_at) VALUES (?, ?, ?)',
             [id, 'delete', now]
         );
@@ -180,10 +180,11 @@ class TransactionService {
     async getTransactionById(id: string): Promise<Transaction | null> {
         const db = database.getDb();
 
-        const row = await db.getFirstAsync<any>(
+        const result = db.executeSync(
             'SELECT * FROM transactions WHERE id = ?',
             [id]
         );
+        const row = result.rows?.[0];
 
         if (!row) return null;
 
@@ -241,8 +242,8 @@ class TransactionService {
             params.push(filters.offset);
         }
 
-        const rows = await db.getAllAsync<any>(query, params);
-        return rows.map((row) => this.mapRowToTransaction(row));
+        const result = db.executeSync(query, params);
+        return (result.rows || []).map((row: any) => this.mapRowToTransaction(row));
     }
 
     /**
@@ -251,11 +252,11 @@ class TransactionService {
     async getPendingSync(): Promise<Transaction[]> {
         const db = database.getDb();
 
-        const rows = await db.getAllAsync<any>(
+        const result = db.executeSync(
             "SELECT * FROM transactions WHERE sync_status = 'pending' ORDER BY updated_at ASC"
         );
 
-        return rows.map((row) => this.mapRowToTransaction(row));
+        return (result.rows || []).map((row: any) => this.mapRowToTransaction(row));
     }
 
     /**
@@ -265,13 +266,13 @@ class TransactionService {
         const db = database.getDb();
         const now = Date.now();
 
-        await db.runAsync(
+        db.executeSync(
             'UPDATE transactions SET sync_status = ?, convex_id = ?, last_synced_at = ? WHERE id = ?',
             ['synced', convexId, now, id]
         );
 
         // Remove from sync queue
-        await db.runAsync(
+        db.executeSync(
             'DELETE FROM sync_queue WHERE transaction_id = ?',
             [id]
         );
@@ -283,7 +284,7 @@ class TransactionService {
     async markAsFailed(id: string): Promise<void> {
         const db = database.getDb();
 
-        await db.runAsync(
+        db.executeSync(
             'UPDATE transactions SET sync_status = ? WHERE id = ?',
             ['failed', id]
         );
