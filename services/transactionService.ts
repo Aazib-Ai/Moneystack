@@ -314,6 +314,109 @@ class TransactionService {
             source: row.source || undefined,
         };
     }
+    /**
+     * Sync local database with remote transactions (Pull & Reconcile)
+     */
+    async syncWithRemote(remoteTransactions: Transaction[]): Promise<void> {
+        const db = database.getDb();
+        const start = Date.now();
+
+        console.log(`TransactionService: Reconciling ${remoteTransactions.length} remote transactions`);
+
+        // 1. Map remote IDs for quick lookup
+        const remoteLocalIdMap = new Set(remoteTransactions.map((t) => t.id));
+
+        // 2. Get all local 'synced' transactions
+        // We only delete 'synced' ones that are missing from server.
+        const localSyncedResult = db.executeSync(
+            "SELECT id FROM transactions WHERE sync_status = 'synced'"
+        );
+        // Handle op-sqlite result format
+        const localSynced = localSyncedResult.rows?._array || (localSyncedResult.rows && Array.from(localSyncedResult.rows)) || [];
+
+        // 3. Identify and Delete Orphans
+        const orphans: string[] = [];
+        // Iterate depending on structure
+        for (let i = 0; i < localSynced.length; i++) {
+            // op-sqlite might return array of objects directly if configured, or { item: ... }
+            // Based on `getTransactions` implementation: `(result.rows || []).map` implies it is an array-like or array.
+            // safely handle both
+            const tx = localSynced[i];
+            if (tx && tx.id && !remoteLocalIdMap.has(tx.id)) {
+                orphans.push(tx.id);
+            }
+        }
+
+        if (orphans.length > 0) {
+            console.log(`TransactionService: Found ${orphans.length} orphaned transactions to delete`);
+            const placeholders = orphans.map(() => '?').join(',');
+            db.executeSync(
+                `DELETE FROM transactions WHERE id IN (${placeholders})`,
+                orphans
+            );
+        }
+
+        // 4. Upsert Remote Transactions
+        let upsertCount = 0;
+
+        try {
+            db.executeSync('BEGIN TRANSACTION');
+
+            for (const remoteTx of remoteTransactions) {
+                // Check local status to avoid overwriting pending edits
+                const existingResult = db.executeSync(
+                    'SELECT sync_status FROM transactions WHERE id = ?',
+                    [remoteTx.id]
+                );
+                const existing = existingResult.rows?.[0];
+
+                if (existing && existing.sync_status === 'pending') {
+                    // Local edit pending. Skip overwriting with server data.
+                    continue;
+                }
+
+                // Upsert
+                db.executeSync(
+                    `INSERT OR REPLACE INTO transactions (
+                        id, convex_id, type, amount, currency, note, category_id, date,
+                        created_at, updated_at, sync_status, source, last_synced_at,
+                        merchant, location, tags, confidence
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    [
+                        remoteTx.id,
+                        remoteTx.convexId,
+                        remoteTx.type,
+                        remoteTx.amount,
+                        remoteTx.currency,
+                        remoteTx.note || null,
+                        remoteTx.categoryId || null,
+                        remoteTx.date,
+                        remoteTx.createdAt,
+                        remoteTx.updatedAt,
+                        'synced', // matches server
+                        remoteTx.source || null,
+                        Date.now(),
+                        remoteTx.merchant || null,
+                        remoteTx.location || null,
+                        database.stringifyTags(remoteTx.tags),
+                        remoteTx.confidence || null,
+                    ]
+                );
+                upsertCount++;
+            }
+
+            db.executeSync('COMMIT');
+        } catch (e) {
+            console.error('TransactionService: Sync failed, rolling back', e);
+            db.executeSync('ROLLBACK');
+            throw e;
+        }
+
+        console.log(
+            `TransactionService: Sync complete. Deleted ${orphans.length}, Upserted ${upsertCount}. Took ${Date.now() - start
+            }ms`
+        );
+    }
 }
 
 export const transactionService = new TransactionService();

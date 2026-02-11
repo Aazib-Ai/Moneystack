@@ -219,6 +219,7 @@ export const deleteTransaction = mutation({
         if (transaction) {
             await ctx.db.patch(transaction._id, {
                 deletedAt: Date.now(),
+                updatedAt: Date.now(),
             });
         }
     },
@@ -252,11 +253,10 @@ export const getTransactions = query({
             .filter((q) => q.eq(q.field("deletedAt"), undefined));
 
         if (args.limit) {
-            query = query.take(args.limit);
+            return await query.take(args.limit);
         }
 
-        const transactions = await query.collect();
-        return transactions;
+        return await query.collect();
     },
 });
 

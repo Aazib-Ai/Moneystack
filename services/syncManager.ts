@@ -7,7 +7,7 @@
 
 import { useAuth } from '@clerk/clerk-expo';
 import NetInfo from '@react-native-community/netinfo';
-import { useMutation } from 'convex/react';
+import { useConvex, useMutation } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { api } from '../convex/_generated/api';
@@ -21,7 +21,7 @@ class SyncManager {
     private readonly SYNC_DEBOUNCE_MS = 30000; // 30 seconds
 
     /**
-     * Start periodic sync (every 5 minutes when online)
+     * Start periodic sync (every 2 minutes when online)
      * This is a fallback - most syncs happen immediately after changes
      */
     startPeriodicSync(syncFn: () => Promise<void>) {
@@ -115,6 +115,7 @@ export const syncManager = new SyncManager();
  */
 export function useSyncManager() {
     const { isSignedIn } = useAuth();
+    const convex = useConvex();
     const [isOnline, setIsOnline] = useState(true);
     const [lastSyncTime, setLastSyncTime] = useState<number | null>(null);
     const appState = useRef(AppState.currentState);
@@ -146,46 +147,73 @@ export function useSyncManager() {
             syncManager.setIsSyncing(true);
             syncManager.recordSyncAttempt();
 
+            // 1. Push Local Changes
             const pending = await transactionService.getPendingSync();
 
-            if (pending.length === 0) {
-                setLastSyncTime(Date.now());
-                return;
-            }
+            if (pending.length > 0) {
+                console.log(`SyncManager: Syncing ${pending.length} pending transactions`);
 
-            console.log(`SyncManager: Syncing ${pending.length} pending transactions`);
+                // Bulk sync all pending transactions
+                const results = await bulkSync({
+                    transactions: pending.map((tx) => ({
+                        localId: tx.id,
+                        type: tx.type,
+                        amount: tx.amount,
+                        currency: tx.currency,
+                        note: tx.note,
+                        categoryId: tx.categoryId,
+                        date: tx.date,
+                        createdAt: tx.createdAt,
+                        updatedAt: tx.updatedAt,
+                        merchant: tx.merchant,
+                        location: tx.location,
+                        tags: tx.tags,
+                        confidence: tx.confidence,
+                        source: tx.source,
+                    })),
+                });
 
-            // Bulk sync all pending transactions
-            const results = await bulkSync({
-                transactions: pending.map((tx) => ({
-                    localId: tx.id,
-                    type: tx.type,
-                    amount: tx.amount,
-                    currency: tx.currency,
-                    note: tx.note,
-                    categoryId: tx.categoryId,
-                    date: tx.date,
-                    createdAt: tx.createdAt,
-                    updatedAt: tx.updatedAt,
-                    merchant: tx.merchant,
-                    location: tx.location,
-                    tags: tx.tags,
-                    confidence: tx.confidence,
-                    source: tx.source,
-                })),
-            });
-
-            // Mark as synced locally
-            if (results) {
-                for (const result of results) {
-                    await transactionService.markAsSynced(
-                        result.localId,
-                        result.convexId as string
-                    );
+                // Mark as synced locally
+                if (results) {
+                    for (const result of results) {
+                        await transactionService.markAsSynced(
+                            result.localId,
+                            result.convexId as string
+                        );
+                    }
+                    console.log(`Synced ${results.length} transactions`);
                 }
-                setLastSyncTime(Date.now());
-                console.log(`Synced ${results.length} transactions`);
             }
+
+            // 2. Pull Remote Changes (Two-Way Sync)
+            console.log('SyncManager: Pulling latest data from Convex...');
+            const remoteData = await convex.query(api.transactions.getTransactions, {});
+
+            if (remoteData) {
+                const mappedTransactions = remoteData.map((doc: any) => ({
+                    id: doc.localId,
+                    convexId: doc._id,
+                    type: doc.type,
+                    amount: doc.amount,
+                    currency: doc.currency,
+                    note: doc.note,
+                    categoryId: doc.categoryId,
+                    date: doc.date,
+                    createdAt: doc.createdAt,
+                    updatedAt: doc.updatedAt,
+                    syncStatus: 'synced',
+                    source: doc.source,
+                    merchant: doc.merchant,
+                    location: doc.location,
+                    tags: doc.tags,
+                    confidence: doc.confidence,
+                }));
+
+                await transactionService.syncWithRemote(mappedTransactions as any);
+            }
+
+            setLastSyncTime(Date.now());
+
         } catch (error: any) {
             // Check if database not initialized yet (race condition on app start)
             if (error?.message?.includes('Database not initialized')) {
@@ -197,7 +225,6 @@ export function useSyncManager() {
             if (!error?.message?.includes('auth')) {
                 console.error('Sync failed:', error);
             }
-            // Don't mark as failed on auth errors - will retry when auth is ready
         } finally {
             syncManager.setIsSyncing(false);
         }
