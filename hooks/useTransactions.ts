@@ -7,7 +7,7 @@
  */
 
 import { database } from '@/services/database';
-import { useSyncManager } from '@/services/syncManager';
+import { syncManager, useSyncManager } from '@/services/syncManager';
 import { transactionCache } from '@/services/transactionCache';
 import { transactionService } from '@/services/transactionService';
 import {
@@ -84,6 +84,17 @@ export function useTransactions(filters?: TransactionFilters) {
             loadTransactions();
         }
     }, [JSON.stringify(filters)]);
+
+    /**
+     * Auto-refresh on Sync (Login/Background Sync)
+     */
+    useEffect(() => {
+        const unsubscribe = syncManager.addListener(() => {
+            console.log('useTransactions: Sync complete, reloading data...');
+            loadTransactions(true); // Force refresh from DB
+        });
+        return unsubscribe;
+    }, []);
 
     /**
      * Add a new transaction

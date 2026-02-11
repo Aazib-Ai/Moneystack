@@ -6,6 +6,7 @@
 
 import { categoryCache } from '@/services/categoryCache';
 import { categoryService } from '@/services/categoryService';
+import { syncManager } from '@/services/syncManager';
 import { Category, CategoryFilters, CreateCategoryInput, UpdateCategoryInput } from '@/types/category';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -93,6 +94,17 @@ export function useCategories(filters?: CategoryFilters) {
     useEffect(() => {
         loadCategories();
     }, [loadCategories]);
+
+    /**
+     * Auto-refresh on Sync (Login/Background Sync)
+     */
+    useEffect(() => {
+        const unsubscribe = syncManager.addListener(() => {
+            console.log('useCategories: Sync complete, reloading data...');
+            loadCategories();
+        });
+        return unsubscribe;
+    }, []);
 
     // Derived data
     const incomeCategories = categories.filter(cat => cat.type === 'income');

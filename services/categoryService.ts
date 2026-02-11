@@ -470,6 +470,18 @@ class CategoryService {
             syncStatus: row.sync_status,
         };
     }
+
+    /**
+     * Clear all local categories (Wipe on Logout)
+     */
+    async clearAllCategories(): Promise<void> {
+        const db = database.getDb();
+        console.log('CategoryService: Wiping all local categories...');
+
+        db.executeSync('DELETE FROM categories');
+
+        console.log('CategoryService: Wipe complete');
+    }
 }
 
 export const categoryService = new CategoryService();

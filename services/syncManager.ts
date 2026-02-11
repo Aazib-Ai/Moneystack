@@ -30,7 +30,7 @@ class SyncManager {
 
         this.syncInterval = setInterval(async () => {
             await syncFn();
-        }, 120000); // 2 minutes (was 5 minutes)
+        }, 300000); // 5 minutes (was 2 minutes)
     }
 
     /**
@@ -106,6 +106,30 @@ class SyncManager {
         this.hasSyncedOnce = false;
         this.lastSyncAttempt = null;
         console.log('SyncManager: Sync state reset');
+    }
+
+    // --- Listener Support for Auto-Refresh ---
+
+    private listeners: (() => void)[] = [];
+
+    /**
+     * Subscribe to sync completion events
+     * Returns a cleanup function to unsubscribe
+     */
+    addListener(callback: () => void): () => void {
+        this.listeners.push(callback);
+        return () => {
+            this.listeners = this.listeners.filter(cb => cb !== callback);
+        };
+    }
+
+    /**
+     * Notify all listeners that a sync has completed
+     * (Called by useSyncManager after successful sync)
+     */
+    notifyListeners() {
+        console.log(`SyncManager: Notifying ${this.listeners.length} listeners of sync completion`);
+        this.listeners.forEach(cb => cb());
     }
 }
 
@@ -288,6 +312,9 @@ export function useSyncManager() {
             }
 
             setLastSyncTime(Date.now());
+
+            // Notify UI to refresh data
+            syncManager.notifyListeners();
 
         } catch (error: any) {
             // Check if database not initialized yet (race condition on app start)

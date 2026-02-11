@@ -417,6 +417,19 @@ class TransactionService {
             }ms`
         );
     }
+
+    /**
+     * Clear all local transactions (Wipe on Logout)
+     */
+    async clearAllTransactions(): Promise<void> {
+        const db = database.getDb();
+        console.log('TransactionService: Wiping all local transactions...');
+
+        db.executeSync('DELETE FROM transactions');
+        db.executeSync('DELETE FROM sync_queue');
+
+        console.log('TransactionService: Wipe complete');
+    }
 }
 
 export const transactionService = new TransactionService();

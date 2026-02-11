@@ -8,8 +8,10 @@ import { AddTransactionSheet, FAB, TransactionList } from '@/components/transact
 import { Box, IconSymbol, Text } from '@/components/ui';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useUserSync } from '@/hooks/useUserSync';
+import { categoryService } from '@/services/categoryService';
 import { syncManager, useSyncManager } from '@/services/syncManager';
 import { transactionCache } from '@/services/transactionCache';
+import { transactionService } from '@/services/transactionService';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -32,6 +34,10 @@ export default function HomeScreen() {
       transactionCache.clear();
       syncManager.resetSyncState();
       resetSync();
+
+      // Wipe local database (Security)
+      await transactionService.clearAllTransactions();
+      await categoryService.clearAllCategories();
 
       await signOut();
       console.log("Logout complete");

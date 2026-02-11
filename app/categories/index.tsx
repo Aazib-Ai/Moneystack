@@ -4,7 +4,7 @@
  * Main screen for managing income and expense categories.
  */
 
-import { CategoryCard, CategoryModal, DeleteCategoryModal } from '@/components/categories';
+import { CategoryCard, CategoryHelpModal, CategoryModal, DeleteCategoryModal } from '@/components/categories';
 import { Box, Text } from '@/components/ui';
 import { useCategories } from '@/hooks/useCategories';
 import { BudgetRule, Category, CreateCategoryInput, UpdateCategoryInput } from '@/types/category';
@@ -41,6 +41,7 @@ export default function CategoryManagementScreen() {
     const [deleteModalVisible, setDeleteModalVisible] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
     const [transactionCount, setTransactionCount] = useState(0);
+    const [helpModalVisible, setHelpModalVisible] = useState(false);
 
     const displayedCategories = activeTab === 'income' ? incomeCategories : expenseCategories;
 
@@ -108,26 +109,47 @@ export default function CategoryManagementScreen() {
         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
             {/* Header */}
             <Box row justify="space-between" align="center" px="lg" pb="md" style={{ paddingTop: insets.top + 8 }}>
-                <Pressable onPress={() => router.back()} hitSlop={8}>
-                    <Ionicons name="arrow-back" size={24} color={theme.colors.textHeading} />
-                </Pressable>
-                <Text variant="heading" weight="bold">
-                    Categories
-                </Text>
-                <Pressable
-                    onPress={handleCreate}
-                    hitSlop={12}
-                    style={{
-                        backgroundColor: theme.colors.primary,
-                        width: 32,
-                        height: 32,
-                        borderRadius: 16,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}
-                >
-                    <Ionicons name="add" size={20} color={theme.colors.secondary} />
-                </Pressable>
+                <Box row align="center" gap="md">
+                    <Pressable onPress={() => router.back()} hitSlop={8}>
+                        <Ionicons name="arrow-back" size={24} color={theme.colors.textHeading} />
+                    </Pressable>
+                    <Text variant="heading" weight="bold">
+                        Categories
+                    </Text>
+                </Box>
+
+                <Box row align="center" gap="md">
+                    {/* Help Icon */}
+                    <Pressable
+                        onPress={() => setHelpModalVisible(true)}
+                        hitSlop={8}
+                        style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 16,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <Ionicons name="help-circle-outline" size={24} color={theme.colors.textBody} />
+                    </Pressable>
+
+                    {/* Add Button */}
+                    <Pressable
+                        onPress={handleCreate}
+                        hitSlop={12}
+                        style={{
+                            backgroundColor: theme.colors.primary,
+                            width: 32,
+                            height: 32,
+                            borderRadius: 16,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <Ionicons name="add" size={20} color={theme.colors.secondary} />
+                    </Pressable>
+                </Box>
             </Box>
 
             {/* Floating Pill Tab Selector */}
@@ -230,6 +252,12 @@ export default function CategoryManagementScreen() {
                 onClose={() => setModalVisible(false)}
                 onSubmit={handleSubmit}
                 onDelete={selectedCategory ? () => handleDeleteInit(selectedCategory) : undefined}
+            />
+
+            {/* Help Modal */}
+            <CategoryHelpModal
+                visible={helpModalVisible}
+                onClose={() => setHelpModalVisible(false)}
             />
 
             {/* Delete Modal */}
