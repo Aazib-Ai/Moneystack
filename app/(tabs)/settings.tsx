@@ -12,7 +12,7 @@ export default function SettingsScreen() {
         {
             icon: 'pricetags' as const,
             label: 'Manage Categories',
-            onPress: () => router.push('/(tabs)/categories' as any),
+            onPress: () => router.push('/categories' as any),
         },
         // Add more settings items here as needed
     ];

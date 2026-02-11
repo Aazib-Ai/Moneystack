@@ -95,8 +95,8 @@ export function useCategories(filters?: CategoryFilters) {
     }, [loadCategories]);
 
     // Derived data
-    const incomeCategories = categories.filter(cat => cat.type === 'income' && cat.isVisible);
-    const expenseCategories = categories.filter(cat => cat.type === 'expense' && cat.isVisible);
+    const incomeCategories = categories.filter(cat => cat.type === 'income');
+    const expenseCategories = categories.filter(cat => cat.type === 'expense');
 
     return {
         categories,

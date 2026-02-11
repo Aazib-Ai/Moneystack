@@ -10,18 +10,27 @@
 export const palette = {
     // Neo-Grotesk Brand Colors
     lime: '#C9F158',      // Neon Lime (signature accent)
+    limeAcid: '#C0E835',  // Active state for Budget Rule
 
     // Neutrals
     grey100: '#F2F3F5',   // Pale Grey (app background)
     grey600: '#666666',   // Accessible Dark Grey (v7 contrast)
     black: '#202020',     // Off-Black (headings, primary text)
     white: '#FFFFFF',     // Pure White (cards, surfaces)
+    offWhite: '#F9FAFB',  // Canvas background
+    midnight: '#111827',  // Primary Text
+    coolGrey: '#6B7280',  // Secondary Text
+    cloudGrey: '#F3F4F6', // Budget Rule BG
+
     red: '#FF4C4C',       // Danger/Error Red
     redLight: '#FFF0F0',  // Very light red for background surfaces
 
     // Semantic Amount Colors
     expenseRed: '#d32f2f',
     incomeGreen: '#388e3c',
+
+    // Feature Colors
+    moneyDial: '#F472B6', // Hot Pink for Money Dial
 
     // Category Colors
     categoryPink: '#E91E63',

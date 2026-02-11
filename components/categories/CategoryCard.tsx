@@ -3,14 +3,14 @@
  * 
  * Two-row card displaying category information with inline controls.
  * Row 1: Icon swatch + Name + Edit button
- * Row 2 (Expense only): Budget Rule segmented control + Money Dial toggle + Visibility switch
+ * Row 2 (Expense only): Budget Rule pills + Money Dial icon + Visibility icon
  */
 
 import { Box, Text } from '@/components/ui';
 import { BudgetRule, Category } from '@/types/category';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 interface CategoryCardProps {
@@ -45,18 +45,19 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
                 {
                     borderRadius: theme.radii.card,
                     shadowColor: theme.colors.shadow,
+                    opacity: category.isVisible ? 1 : 0.85, // Even better visibility for hidden items
                 },
             ]}
         >
             {/* Row 1: Identity & Edit */}
-            <Box row align="center" justify="space-between" mb="md">
+            <Box row align="center" justify="space-between" mb={category.type === 'expense' ? 'md' : undefined}>
                 {/* Icon Swatch + Name */}
                 <Box row align="center" gap="md" style={{ flex: 1 }}>
                     <View
                         style={[
                             styles.iconSwatch,
                             {
-                                backgroundColor: iconColor + '20', // 20% opacity
+                                backgroundColor: iconColor + '15', // 15% opacity for lighter swatch
                                 borderRadius: theme.radii.small,
                             },
                         ]}
@@ -68,82 +69,86 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
                     </Text>
                 </Box>
 
-                {/* Edit Button */}
-                <Pressable onPress={() => onEdit(category)} hitSlop={8}>
-                    <Ionicons name="pencil" size={20} color={theme.colors.textBody} />
+                {/* Edit Button - Defined Boundary */}
+                <Pressable
+                    onPress={() => onEdit(category)}
+                    hitSlop={8}
+                    style={({ pressed }) => [
+                        styles.editButton,
+                        {
+                            backgroundColor: pressed ? theme.colors.border : 'transparent',
+                            borderColor: theme.colors.border,
+                            borderWidth: 1,
+                        }
+                    ]}
+                >
+                    <Ionicons name="pencil" size={16} color={theme.colors.textBody} />
                 </Pressable>
             </Box>
 
             {/* Row 2: Controls (Expense only) */}
             {category.type === 'expense' && (
-                <Box gap="md">
-                    {/* Budget Rule Segmented Control */}
-                    <Box>
-                        <Text variant="caption" color="tertiary" style={{ marginBottom: 6 }}>
-                            Budget Rule
-                        </Text>
-                        <Box row gap="xs">
-                            {(['need', 'want', 'exclude'] as BudgetRule[]).map((rule) => (
+                <Box row align="center" justify="space-between" mt="sm">
+                    {/* Budget Rule Pills */}
+                    <Box row gap="xs" style={styles.pillContainer}>
+                        {(['need', 'want', 'exclude'] as BudgetRule[]).map((rule) => {
+                            const isActive = category.budgetRule === rule;
+                            return (
                                 <Pressable
                                     key={rule}
                                     style={[
-                                        styles.segmentButton,
+                                        styles.segmentPill,
                                         {
-                                            backgroundColor:
-                                                category.budgetRule === rule
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            borderRadius: theme.radii.small,
+                                            backgroundColor: isActive
+                                                ? theme.colors.activeTab // Lime Acid
+                                                : 'transparent',
                                         },
                                     ]}
                                     onPress={() => onUpdateBudgetRule?.(rule)}
                                 >
                                     <Text
-                                        variant="caption"
-                                        weight="semibold"
-                                        color={category.budgetRule === rule ? 'secondary' : 'textBody'}
+                                        variant="body" // Increased from caption (12px to 14px)
+                                        weight={isActive ? "bold" : "medium"}
+                                        style={{
+                                            color: isActive
+                                                ? theme.colors.textOnActiveTab // Explicit contrast token
+                                                : theme.colors.textBody,
+                                            // Ensure text is visibly distinct
+                                        }}
                                     >
                                         {rule === 'need' ? 'Need' : rule === 'want' ? 'Want' : 'Exclude'}
                                     </Text>
                                 </Pressable>
-                            ))}
-                        </Box>
+                            );
+                        })}
                     </Box>
 
-                    {/* Money Dial & Visibility Row */}
-                    <Box row justify="space-between" align="center">
-                        {/* Money Dial Toggle */}
-                        <Box row align="center" gap="sm">
+                    {/* Interactive Icons */}
+                    <Box row align="center" gap="xxl" style={{ paddingRight: 4 }}>
+                        {/* Gap increased from sm to xxl (8px to 40px) for ergonomics */}
+                        {/* Money Dial Icon Toggle */}
+                        <Pressable
+                            onPress={() => onToggleMoneyDial?.(!category.isMoneyDial)}
+                            style={styles.iconButton}
+                        >
                             <Ionicons
                                 name={category.isMoneyDial ? 'heart' : 'heart-outline'}
-                                size={20}
-                                color={category.isMoneyDial ? theme.colors.expense : theme.colors.textBody}
+                                size={22}
+                                color={category.isMoneyDial ? theme.colors.moneyDial : theme.colors.textBody}
                             />
-                            <Text variant="body" color="textBody">
-                                Money Dial
-                            </Text>
-                            <Switch
-                                value={category.isMoneyDial}
-                                onValueChange={onToggleMoneyDial}
-                                trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-                                thumbColor={theme.colors.surface}
-                            />
-                        </Box>
+                        </Pressable>
 
-                        {/* Visibility Toggle */}
-                        <Box row align="center" gap="sm">
+                        {/* Visibility Icon Toggle */}
+                        <Pressable
+                            onPress={() => onToggleVisibility?.(!category.isVisible)}
+                            style={styles.iconButton}
+                        >
                             <Ionicons
-                                name={category.isVisible ? 'eye' : 'eye-off'}
-                                size={20}
-                                color={theme.colors.textBody}
+                                name={category.isVisible ? 'eye' : 'eye-off-outline'}
+                                size={22}
+                                color={category.isVisible ? theme.colors.textBody : theme.colors.tertiary}
                             />
-                            <Switch
-                                value={category.isVisible}
-                                onValueChange={onToggleVisibility}
-                                trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-                                thumbColor={theme.colors.surface}
-                            />
-                        </Box>
+                        </Pressable>
                     </Box>
                 </Box>
             )}
@@ -157,19 +162,40 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
-        shadowRadius: 4,
+        shadowRadius: 8, // Softer shadow
         elevation: 2,
+        borderWidth: 1,
+        borderColor: 'rgba(0,0,0,0.03)', // Subtle border
     },
     iconSwatch: {
-        width: 48,
-        height: 48,
+        width: 44,
+        height: 44,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    segmentButton: {
-        flex: 1,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+    editButton: {
+        width: 32,
+        height: 32,
+        borderRadius: 16, // Circle
         alignItems: 'center',
+        justifyContent: 'center',
+    },
+    pillContainer: {
+        backgroundColor: '#F3F4F6', // Cloud Grey / budgetRuleBg
+        borderRadius: 999,
+        padding: 4,
+    },
+    segmentPill: {
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        borderRadius: 999,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    iconButton: {
+        width: 44,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 });

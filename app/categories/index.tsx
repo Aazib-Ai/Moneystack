@@ -14,15 +14,16 @@ import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Pressable,
-    SafeAreaView,
     ScrollView,
     StyleSheet,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
 export default function CategoryManagementScreen() {
     const { theme } = useUnistyles();
+    const insets = useSafeAreaInsets();
     const {
         categories,
         incomeCategories,
@@ -104,63 +105,90 @@ export default function CategoryManagementScreen() {
     };
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
             {/* Header */}
-            <Box row justify="space-between" align="center" px="lg" py="md">
+            <Box row justify="space-between" align="center" px="lg" pb="md" style={{ paddingTop: insets.top + 8 }}>
                 <Pressable onPress={() => router.back()} hitSlop={8}>
                     <Ionicons name="arrow-back" size={24} color={theme.colors.textHeading} />
                 </Pressable>
                 <Text variant="heading" weight="bold">
                     Categories
                 </Text>
-                <Pressable onPress={handleCreate} hitSlop={8}>
-                    <Ionicons name="add-circle" size={28} color={theme.colors.primary} />
+                <Pressable
+                    onPress={handleCreate}
+                    hitSlop={12}
+                    style={{
+                        backgroundColor: theme.colors.primary,
+                        width: 32,
+                        height: 32,
+                        borderRadius: 16,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Ionicons name="add" size={20} color={theme.colors.secondary} />
                 </Pressable>
             </Box>
 
-            {/* Tab Selector */}
-            <Box row gap="md" px="lg" mb="md">
-                <Pressable
-                    style={[
-                        styles.tab,
-                        {
-                            backgroundColor:
-                                activeTab === 'income' ? theme.colors.primary : theme.colors.border,
-                            borderRadius: theme.radii.button,
-                            flex: 1,
-                        },
-                    ]}
-                    onPress={() => setActiveTab('income')}
+            {/* Floating Pill Tab Selector */}
+            <Box px="lg" mb="md">
+                <Box
+                    row
+                    style={{
+                        backgroundColor: 'transparent',
+                        padding: 4,
+                    }}
                 >
-                    <Text
-                        variant="subheading"
-                        weight="semibold"
-                        color={activeTab === 'income' ? 'secondary' : 'textBody'}
+                    {/* Income Tab */}
+                    <Pressable
+                        style={[
+                            styles.pillTab,
+                            activeTab === 'income' && {
+                                backgroundColor: theme.colors.surface, // White
+                                shadowColor: theme.colors.shadow,
+                                shadowOffset: { width: 0, height: 1 },
+                                shadowOpacity: 0.05,
+                                shadowRadius: 2,
+                                elevation: 2,
+                            }
+                        ]}
+                        onPress={() => setActiveTab('income')}
                     >
-                        Income ({incomeCategories.length})
-                    </Text>
-                </Pressable>
+                        <Text
+                            variant="subheading"
+                            weight={activeTab === 'income' ? 'bold' : 'medium'}
+                            color={activeTab === 'income' ? 'textHeading' : 'textBody'}
+                            style={{ opacity: activeTab === 'income' ? 1 : 0.7 }}
+                        >
+                            Income ({incomeCategories.length})
+                        </Text>
+                    </Pressable>
 
-                <Pressable
-                    style={[
-                        styles.tab,
-                        {
-                            backgroundColor:
-                                activeTab === 'expense' ? theme.colors.primary : theme.colors.border,
-                            borderRadius: theme.radii.button,
-                            flex: 1,
-                        },
-                    ]}
-                    onPress={() => setActiveTab('expense')}
-                >
-                    <Text
-                        variant="subheading"
-                        weight="semibold"
-                        color={activeTab === 'expense' ? 'secondary' : 'textBody'}
+                    {/* Expense Tab */}
+                    <Pressable
+                        style={[
+                            styles.pillTab,
+                            activeTab === 'expense' && {
+                                backgroundColor: theme.colors.surface, // White
+                                shadowColor: theme.colors.shadow,
+                                shadowOffset: { width: 0, height: 1 },
+                                shadowOpacity: 0.05,
+                                shadowRadius: 2,
+                                elevation: 2,
+                            }
+                        ]}
+                        onPress={() => setActiveTab('expense')}
                     >
-                        Expenses ({expenseCategories.length})
-                    </Text>
-                </Pressable>
+                        <Text
+                            variant="subheading"
+                            weight={activeTab === 'expense' ? 'bold' : 'medium'}
+                            color={activeTab === 'expense' ? 'textHeading' : 'textBody'}
+                            style={{ opacity: activeTab === 'expense' ? 1 : 0.7 }}
+                        >
+                            Expenses ({expenseCategories.length})
+                        </Text>
+                    </Pressable>
+                </Box>
             </Box>
 
             {/* Category List */}
@@ -216,7 +244,7 @@ export default function CategoryManagementScreen() {
                     onMigrateAndDelete={handleMigrateAndDelete}
                 />
             )}
-        </SafeAreaView>
+        </View>
     );
 }
 
@@ -238,5 +266,11 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    pillTab: {
+        flex: 1,
+        paddingVertical: 10,
+        alignItems: 'center',
+        borderRadius: 999, // Pill shape
     },
 });

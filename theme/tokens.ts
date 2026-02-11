@@ -12,15 +12,18 @@ export const lightTheme = {
     colors: {
         // Brand Identity (can change independently)
         primary: palette.lime,        // Core brand action color
+        activeTab: palette.limeAcid,  // Active state for tabs/pills
+        textOnActiveTab: palette.midnight, // Dark text for contrast on Lime
 
         // Semantic Colors (stable meaning)
         success: palette.lime,         // If brand → blue, success stays lime
-        background: palette.grey100,   // App background
+        background: palette.offWhite,  // App background
         surface: palette.white,        // Card/elevated surfaces
-        textHeading: palette.black,    // Headings, important text
-        textBody: palette.grey600,     // Body copy, secondary text (darkened v7)
+        textHeading: palette.midnight, // Headings, important text
+        textBody: palette.coolGrey,    // Body copy, secondary text
         inverseText: palette.white,    // Text on dark backgrounds
         border: palette.grey100,       // Subtle borders/dividers
+        budgetRuleBg: palette.cloudGrey, // Budget rule segmented control
         secondary: palette.black,     // Secondary brand color
         tertiary: palette.grey600,    // Tertiary/Neutral color
         error: palette.red,            // Error text color
@@ -29,6 +32,9 @@ export const lightTheme = {
         // Transaction Amount Colors
         expense: palette.expenseRed,   // Expense amount color
         income: palette.incomeGreen,   // Income amount color
+
+        // Feature Colors
+        moneyDial: palette.moneyDial,
 
         // UI Elements
         shadow: palette.shadow,        // Shadow color
@@ -78,6 +84,8 @@ export const darkTheme = {
     colors: {
         // Brand Identity (consistent across themes)
         primary: palette.lime,        // Core brand action color
+        activeTab: palette.limeAcid,
+        textOnActiveTab: palette.midnight, // Always dark on Lime
 
         // Semantic Colors (inverted for dark mode)
         success: palette.lime,         // Consistent success color
@@ -87,6 +95,7 @@ export const darkTheme = {
         textBody: palette.darkTextBody, // Lighter grey for body text
         inverseText: palette.black,    // Text on light backgrounds
         border: palette.darkBorder,    // Subtle borders in dark mode
+        budgetRuleBg: palette.darkBorder,
         secondary: palette.white,     // Inverted secondary
         tertiary: palette.darkTextBody, // Lighter grey for dark mode
         error: palette.red,            // Error text color
@@ -95,6 +104,9 @@ export const darkTheme = {
         // Transaction Amount Colors
         expense: palette.expenseRed,   // Expense amount color
         income: palette.incomeGreen,   // Income amount color
+
+        // Feature Colors
+        moneyDial: palette.moneyDial,
 
         // UI Elements
         shadow: palette.shadow,        // Shadow color
