@@ -70,6 +70,7 @@ class DatabaseService {
 
         if (currentVersion < 1) this.migrateToV1();
         if (currentVersion < 2) this.migrateToV2();
+        if (currentVersion < 3) this.migrateToV3();
     }
 
     private migrateToV1(): void {
@@ -116,6 +117,36 @@ class DatabaseService {
         this.db!.executeSync('CREATE INDEX IF NOT EXISTS idx_transactions_category_id ON transactions(category_id);');
         this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [2, Date.now()]);
         console.log('Migration V2 completed');
+    }
+
+    private migrateToV3(): void {
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS categories (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        user_id TEXT,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+        icon TEXT NOT NULL DEFAULT '📦',
+        color TEXT NOT NULL DEFAULT 'categoryGrey',
+        budget_rule TEXT NOT NULL DEFAULT 'want' CHECK(budget_rule IN ('need', 'want', 'exclude')),
+        is_money_dial INTEGER NOT NULL DEFAULT 0,
+        is_visible INTEGER NOT NULL DEFAULT 1,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_categories_type ON categories(type);
+      CREATE INDEX IF NOT EXISTS idx_categories_sync_status ON categories(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_categories_convex_id ON categories(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_categories_sort_order ON categories(sort_order);
+    `);
+
+        this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [3, Date.now()]);
+        console.log('Migration V3 completed');
     }
 
     isReady(): boolean {

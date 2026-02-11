@@ -1,5 +1,5 @@
 ---
-trigger: model_decision
+trigger: always_on
 description: CRITICAL: Apply to ALL React Native/Expo tasks. Enforces MoneyStack Design System: strict `unistyles` usage (NO hardcoded hex), mandatory UI primitives (Box, Text), and specific token mapping. Use this to prevent legacy styling regressions.
 ---
 

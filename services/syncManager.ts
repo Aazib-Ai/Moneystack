@@ -11,6 +11,7 @@ import { useConvex, useMutation } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { api } from '../convex/_generated/api';
+import { categoryService } from './categoryService';
 import { transactionService } from './transactionService';
 
 class SyncManager {
@@ -123,11 +124,13 @@ export function useSyncManager() {
     // Convex mutations (may be undefined if types not generated yet)
     const syncTransaction = useMutation((api as any).transactions?.syncTransaction);
     const bulkSync = useMutation((api as any).transactions?.bulkSync);
+    const bulkSyncCategories = useMutation((api as any).categories?.bulkSyncCategories);
+    const seedCategories = useMutation((api as any).categories?.seedCategories);
 
     /**
-     * Sync pending transactions to Convex
+     * Sync pending transactions and categories to Convex
      */
-    const syncPendingTransactions = async () => {
+    const syncAll = async () => {
         if (!isSignedIn || !isOnline) {
             return;
         }
@@ -212,6 +215,78 @@ export function useSyncManager() {
                 await transactionService.syncWithRemote(mappedTransactions as any);
             }
 
+            // 3. Seed Categories on First Sync (for new users)
+            if (!syncManager.getSyncState().hasSyncedOnce && seedCategories) {
+                console.log('SyncManager: First sync detected, seeding categories...');
+                try {
+                    await seedCategories({});
+                } catch (error: any) {
+                    // Ignore if already seeded
+                    if (!error?.message?.includes('already seeded')) {
+                        console.error('Failed to seed categories:', error);
+                    }
+                }
+            }
+
+            // 4. Push Category Changes
+            const pendingCategories = await categoryService.getPendingSync();
+
+            if (pendingCategories.length > 0 && bulkSyncCategories) {
+                console.log(`SyncManager: Syncing ${pendingCategories.length} pending categories`);
+
+                const categoryResults = await bulkSyncCategories({
+                    categories: pendingCategories.map((cat) => ({
+                        localId: cat.id,
+                        name: cat.name,
+                        type: cat.type,
+                        icon: cat.icon,
+                        color: cat.color,
+                        budgetRule: cat.budgetRule,
+                        isMoneyDial: cat.isMoneyDial,
+                        isVisible: cat.isVisible,
+                        isDefault: cat.isDefault,
+                        sortOrder: cat.sortOrder,
+                        createdAt: cat.createdAt,
+                        updatedAt: cat.updatedAt,
+                    })),
+                });
+
+                // Mark as synced locally
+                if (categoryResults) {
+                    for (const result of categoryResults) {
+                        await categoryService.markAsSynced(
+                            result.localId,
+                            result.convexId as string
+                        );
+                    }
+                    console.log(`Synced ${categoryResults.length} categories`);
+                }
+            }
+
+            // 5. Pull Remote Categories
+            const remoteCategories = await convex.query(api.categories.getCategories, {});
+
+            if (remoteCategories) {
+                const mappedCategories = remoteCategories.map((doc: any) => ({
+                    id: doc.localId,
+                    convexId: doc._id,
+                    name: doc.name,
+                    type: doc.type,
+                    icon: doc.icon,
+                    color: doc.color,
+                    budgetRule: doc.budgetRule,
+                    isMoneyDial: doc.isMoneyDial,
+                    isVisible: doc.isVisible,
+                    isDefault: doc.isDefault,
+                    sortOrder: doc.sortOrder,
+                    createdAt: doc.createdAt,
+                    updatedAt: doc.updatedAt,
+                    syncStatus: 'synced' as const,
+                }));
+
+                await categoryService.syncWithRemote(mappedCategories as any);
+            }
+
             setLastSyncTime(Date.now());
 
         } catch (error: any) {
@@ -242,7 +317,7 @@ export function useSyncManager() {
 
             // Trigger sync when coming back online
             if (wasOffline && isNowOnline && isSignedIn) {
-                syncPendingTransactions();
+                syncAll();
             }
         });
 
@@ -261,7 +336,7 @@ export function useSyncManager() {
                 isSignedIn &&
                 isOnline
             ) {
-                syncPendingTransactions();
+                syncAll();
             }
 
             appState.current = nextAppState;
@@ -277,7 +352,7 @@ export function useSyncManager() {
      */
     useEffect(() => {
         if (isSignedIn && isOnline) {
-            syncManager.startPeriodicSync(syncPendingTransactions);
+            syncManager.startPeriodicSync(syncAll);
         } else {
             syncManager.stopPeriodicSync();
         }
@@ -292,7 +367,7 @@ export function useSyncManager() {
      */
     useEffect(() => {
         if (isSignedIn && isOnline) {
-            syncPendingTransactions();
+            syncAll();
         }
     }, [isSignedIn]);
 
@@ -300,6 +375,6 @@ export function useSyncManager() {
         isOnline,
         isSyncing: syncManager.getIsSyncing(),
         lastSyncTime,
-        syncNow: syncPendingTransactions,
+        syncNow: syncAll,
     };
 }

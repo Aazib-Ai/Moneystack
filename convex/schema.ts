@@ -11,6 +11,35 @@ export default defineSchema({
         createdAt: v.number(),
     }).index("by_clerk_id", ["clerkId"]),
 
+    categories: defineTable({
+        // User reference
+        userId: v.id("users"),
+        localId: v.string(),          // Client-generated UUID
+
+        // Category data
+        name: v.string(),
+        type: v.union(v.literal("income"), v.literal("expense")),
+        icon: v.string(),             // Emoji string
+        color: v.string(),            // Palette key
+
+        // Budgeting & Analytics
+        budgetRule: v.union(v.literal("need"), v.literal("want"), v.literal("exclude")),
+        isMoneyDial: v.boolean(),     // Default "Heart" for new transactions
+
+        // UI & Organization
+        isVisible: v.boolean(),
+        isDefault: v.boolean(),       // System-seeded category
+        sortOrder: v.number(),
+
+        // Timestamps
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),  // Soft delete
+    })
+        .index("by_user", ["userId"])
+        .index("by_user_type", ["userId", "type"])
+        .index("by_local_id", ["userId", "localId"]),
+
     transactions: defineTable({
         // User reference
         userId: v.id("users"),
