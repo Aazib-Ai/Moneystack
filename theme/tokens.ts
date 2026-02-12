@@ -39,6 +39,29 @@ export const lightTheme = {
         // UI Elements
         shadow: palette.shadow,        // Shadow color
         link: palette.linkBlue,        // Link text color
+
+        // Category Colors
+        categoryPink: palette.categoryPink,
+        categoryPinkLight: palette.categoryPinkLight,
+        categoryOrange: palette.categoryOrange,
+        categoryOrangeLight: palette.categoryOrangeLight,
+        categoryBlue: palette.categoryBlue,
+        categoryBlueLight: palette.categoryBlueLight,
+        categoryPurple: palette.categoryPurple,
+        categoryPurpleLight: palette.categoryPurpleLight,
+        categoryGreen: palette.categoryGreen,
+        categoryGreenLight: palette.categoryGreenLight,
+        categoryDeepGreen: palette.categoryDeepGreen,
+        categoryDeepPurple: palette.categoryDeepPurple,
+        categoryDeepPurpleLight: palette.categoryDeepPurpleLight,
+        categoryGrey: palette.categoryGrey,
+        categoryGreyLight: palette.categoryGreyLight,
+        categoryNeutral: palette.categoryNeutral,
+        categoryIndigo: palette.categoryIndigo,
+        categoryCyan: palette.categoryCyan,
+        categoryTeal: palette.categoryTeal,
+        categoryAmber: palette.categoryAmber,
+        categoryBrown: palette.categoryBrown,
     },
 
     spacing: {
@@ -111,6 +134,29 @@ export const darkTheme = {
         // UI Elements
         shadow: palette.shadow,        // Shadow color
         link: palette.linkBlue,        // Link text color
+
+        // Category Colors (Same as light for consistent branding)
+        categoryPink: palette.categoryPink,
+        categoryPinkLight: palette.categoryPinkLight,
+        categoryOrange: palette.categoryOrange,
+        categoryOrangeLight: palette.categoryOrangeLight,
+        categoryBlue: palette.categoryBlue,
+        categoryBlueLight: palette.categoryBlueLight,
+        categoryPurple: palette.categoryPurple,
+        categoryPurpleLight: palette.categoryPurpleLight,
+        categoryGreen: palette.categoryGreen,
+        categoryGreenLight: palette.categoryGreenLight,
+        categoryDeepGreen: palette.categoryDeepGreen,
+        categoryDeepPurple: palette.categoryDeepPurple,
+        categoryDeepPurpleLight: palette.categoryDeepPurpleLight,
+        categoryGrey: palette.categoryGrey,
+        categoryGreyLight: palette.categoryGreyLight,
+        categoryNeutral: palette.categoryNeutral,
+        categoryIndigo: palette.categoryIndigo,
+        categoryCyan: palette.categoryCyan,
+        categoryTeal: palette.categoryTeal,
+        categoryAmber: palette.categoryAmber,
+        categoryBrown: palette.categoryBrown,
     },
 
     spacing: {

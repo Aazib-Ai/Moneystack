@@ -21,10 +21,14 @@ const COLOR_OPTIONS = [
     { key: 'categoryBlue', label: 'Blue' },
     { key: 'categoryPurple', label: 'Purple' },
     { key: 'categoryGreen', label: 'Green' },
-    { key: 'categoryDeepGreen', label: 'Deep Green' },
-    { key: 'categoryDeepPurple', label: 'Deep Purple' },
+    { key: 'categoryTeal', label: 'Teal' },
+    { key: 'categoryCyan', label: 'Cyan' },
+    { key: 'categoryIndigo', label: 'Indigo' },
+    { key: 'categoryDeepGreen', label: 'D-Green' },
+    { key: 'categoryDeepPurple', label: 'D-Purple' },
+    { key: 'categoryAmber', label: 'Amber' },
+    { key: 'categoryBrown', label: 'Brown' },
     { key: 'categoryGrey', label: 'Grey' },
-    { key: 'categoryNeutral', label: 'Neutral' },
 ];
 
 export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onSelectColor }) => {
@@ -36,11 +40,17 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onSelec
 
     return (
         <Box>
-            <Text variant="caption" weight="semibold" color="tertiary" style={{ marginBottom: 8 }}>
-                Color
+            <Text variant="caption" weight="bold" color="tertiary" style={{ marginBottom: 12, textTransform: 'uppercase', letterSpacing: 1 }}>
+                Choose Color
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.container}>
-                <Box row gap="sm">
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.scrollContent}
+                decelerationRate="fast"
+                snapToInterval={52 + 12} // width + gap
+            >
+                <Box row style={{ gap: 12 }}>
                     {COLOR_OPTIONS.map((option) => {
                         const color = getColor(option.key);
                         const isSelected = selectedColor === option.key;
@@ -56,17 +66,26 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onSelec
                                         styles.colorSwatch,
                                         {
                                             backgroundColor: color,
-                                            borderRadius: theme.radii.small,
-                                            borderWidth: isSelected ? 3 : 0,
-                                            borderColor: theme.colors.textHeading,
+                                            borderRadius: 20, // Circular
+                                            borderWidth: isSelected ? 4 : 0,
+                                            borderColor: theme.colors.background, // Contrast inner border
+                                            transform: [{ scale: isSelected ? 1.1 : 1 }],
+                                            elevation: isSelected ? 4 : 0,
+                                            shadowColor: color,
+                                            shadowOffset: { width: 0, height: 2 },
+                                            shadowOpacity: isSelected ? 0.3 : 0,
+                                            shadowRadius: 4,
                                         },
                                     ]}
                                 />
-                                {isSelected && (
-                                    <Text variant="caption" color="textBody" style={{ marginTop: 4 }}>
-                                        {option.label}
-                                    </Text>
-                                )}
+                                <Text
+                                    variant="caption"
+                                    weight={isSelected ? "bold" : "medium"}
+                                    color={isSelected ? "textHeading" : "tertiary"}
+                                    style={{ marginTop: 6, fontSize: 10 }}
+                                >
+                                    {option.label}
+                                </Text>
                             </Pressable>
                         );
                     })}
@@ -77,14 +96,17 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onSelec
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flexGrow: 0,
+    scrollContent: {
+        paddingHorizontal: 8, // Reduced to tease next item better
+        paddingBottom: 8,
     },
     colorButton: {
         alignItems: 'center',
+        width: 52, // Matches snapToInterval
     },
     colorSwatch: {
-        width: 48,
-        height: 48,
+        width: 40,
+        height: 40,
     },
 });
+

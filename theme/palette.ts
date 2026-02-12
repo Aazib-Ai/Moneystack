@@ -51,6 +51,16 @@ export const palette = {
     categoryGreyLight: '#ECEFF1',
     categoryNeutral: '#9E9E9E',
     categoryNeutralLight: '#F5F5F5',
+    categoryIndigo: '#3F51B5',
+    categoryIndigoLight: '#E8EAF6',
+    categoryCyan: '#00BCD4',
+    categoryCyanLight: '#E0F7FA',
+    categoryTeal: '#009688',
+    categoryTealLight: '#E0F2F1',
+    categoryAmber: '#FFC107',
+    categoryAmberLight: '#FFF8E1',
+    categoryBrown: '#795548',
+    categoryBrownLight: '#EFEBE9',
 
     // UI Colors
     shadow: '#000000',

@@ -13,6 +13,8 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
+import { isEmoji } from '../../utils/icon';
+
 interface CategoryCardProps {
     category: Category;
     onEdit: (category: Category) => void;
@@ -62,7 +64,19 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
                             },
                         ]}
                     >
-                        <Text style={{ fontSize: 24 }}>{category.icon}</Text>
+                        {isEmoji(category.icon) ? (
+                            <Text style={{
+                                fontSize: 24,
+                                includeFontPadding: false,
+                                textAlignVertical: 'center',
+                                textAlign: 'center',
+                                lineHeight: 34, // Increased to provide more vertical space
+                            }}>
+                                {category.icon}
+                            </Text>
+                        ) : (
+                            <Ionicons name={category.icon as any} size={24} color={iconColor} />
+                        )}
                     </View>
                     <Text variant="subheading" weight="bold" color="textHeading">
                         {category.name}
@@ -172,6 +186,7 @@ const styles = StyleSheet.create({
         height: 44,
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'visible', // Ensure tall emojis aren't clipped
     },
     editButton: {
         width: 32,
