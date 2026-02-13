@@ -42,7 +42,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({ selectedIcon, onSelectIc
             <ScrollView showsVerticalScrollIndicator={false} nestedScrollEnabled={true}>
                 {Object.entries(EMOJI_CATEGORIES).map(([category, icons]) => (
                     <Box key={category} mb="md">
-                        <Text variant="caption" weight="bold" color="tertiary" style={{ marginBottom: 12, textTransform: 'uppercase', letterSpacing: 1 }}>
+                        <Text variant="caption" weight="bold" color="textHeading" style={{ marginBottom: 16, textTransform: 'uppercase', letterSpacing: 1 }}>
                             {category}
                         </Text>
                         <Box row style={{ flexWrap: 'wrap', gap: 10 }}>
@@ -56,20 +56,17 @@ export const IconPicker: React.FC<IconPickerProps> = ({ selectedIcon, onSelectIc
                                             {
                                                 backgroundColor: isSelected
                                                     ? iconColor + '25'
-                                                    : theme.colors.border,
+                                                    : theme.colors.background,
                                                 borderRadius: 16,
-                                                borderColor: isSelected ? iconColor : 'transparent',
-                                                borderWidth: 2,
+                                                borderColor: isSelected ? iconColor : theme.colors.border,
+                                                borderWidth: 1.5,
                                             },
                                         ]}
                                         onPress={() => onSelectIcon(icon)}
                                     >
                                         <Text style={{
                                             fontSize: 26,
-                                            includeFontPadding: false,
-                                            textAlignVertical: 'center',
                                             textAlign: 'center',
-                                            lineHeight: 38,
                                         }}>
                                             {icon}
                                         </Text>

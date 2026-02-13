@@ -42,15 +42,15 @@ export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarP
     // SVG Path with a wider and deeper cutout to create a perfect "floating" gap
     const animatedProps = useAnimatedProps(() => {
         const center = translateX.value + tabWidth / 2;
-        const curveWidth = 65; // Wider for a clear horizontal gap
-        const curveDepth = 32; // Deeper for a clear vertical gap
+        const curveWidth = 75; // Increased width for gentler slope
+        const curveDepth = 34; // Slightly deeper to accommodate smoothed curve
 
         return {
             d: `
         M 0 0 
         L ${center - curveWidth} 0 
-        C ${center - curveWidth * 0.45} 0, ${center - curveWidth * 0.4} ${curveDepth}, ${center} ${curveDepth} 
-        C ${center + curveWidth * 0.4} ${curveDepth}, ${center + curveWidth * 0.45} 0, ${center + curveWidth} 0 
+        C ${center - curveWidth * 0.6} 0, ${center - curveWidth * 0.3} ${curveDepth}, ${center} ${curveDepth} 
+        C ${center + curveWidth * 0.3} ${curveDepth}, ${center + curveWidth * 0.6} 0, ${center + curveWidth} 0 
         L ${SCREEN_WIDTH} 0 
         L ${SCREEN_WIDTH} ${TAB_BAR_HEIGHT} 
         L 0 ${TAB_BAR_HEIGHT} 
@@ -70,8 +70,12 @@ export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarP
     return (
         <View style={styles.container}>
             {/* Background SVG with dynamic cutout */}
+            {/* Background SVG with dynamic cutout */}
             <Svg width={SCREEN_WIDTH} height={TAB_BAR_HEIGHT} style={styles.svgContainer}>
-                <AnimatedPath animatedProps={animatedProps} fill={theme.colors.surface} />
+                <AnimatedPath
+                    animatedProps={animatedProps}
+                    fill={theme.colors.navbarBackground}
+                />
             </Svg>
 
             {/* Circle Indicator (The "Floating" Green Circle) */}
@@ -119,11 +123,16 @@ export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarP
 
 function TabItem({ isFocused, onPress, iconName, label, theme }: any) {
     const animatedIconStyle = useAnimatedStyle(() => {
+        // Center alignment adjustment
+        // iOS: -44 -> -41 (Slightly lower to look more centered)
+        // Android: -36 -> -33
+        const targetY = Platform.OS === 'ios' ? -41 : -33;
+
         return {
             transform: [
                 {
                     // Icon moves up to be centered in the floating circle
-                    translateY: withSpring(isFocused ? -28 : 0, SPRING_CONFIG)
+                    translateY: withSpring(isFocused ? targetY : 0, SPRING_CONFIG)
                 },
             ],
         };
@@ -131,16 +140,20 @@ function TabItem({ isFocused, onPress, iconName, label, theme }: any) {
 
     const animatedLabelStyle = useAnimatedStyle(() => {
         return {
-            opacity: withTiming(isFocused ? 1 : 0, { duration: 150 }),
+            opacity: withTiming(isFocused ? 1 : 0.7, { duration: 150 }),
             transform: [
                 {
-                    translateY: withSpring(isFocused ? 18 : 30, SPRING_CONFIG)
+                    // Minimal movement, just a slight bounce
+                    translateY: withSpring(isFocused ? 0 : 4, SPRING_CONFIG)
                 }
             ],
         };
     });
 
-    const iconColor = isFocused ? theme.colors.secondary : theme.colors.tertiary;
+    // Active: Dark text on Lime circle matches theme
+    // Inactive: White text/icon on Dark Navbar
+    const iconColor = isFocused ? theme.colors.textOnActiveTab : '#FFFFFF';
+    const labelColor = isFocused ? theme.colors.primary : '#FFFFFF';
 
     return (
         <Pressable
@@ -168,7 +181,7 @@ function TabItem({ isFocused, onPress, iconName, label, theme }: any) {
                 style={[
                     styles.label,
                     {
-                        color: theme.colors.textHeading,
+                        color: labelColor,
                         fontFamily: theme.typography.fontFamily.medium,
                     },
                     animatedLabelStyle
@@ -192,14 +205,25 @@ const styles = StyleSheet.create({
         position: 'absolute',
         top: 0,
         left: 0,
+        overflow: 'visible', // Ensure shadow is not clipped
+        zIndex: 0,
     },
     circle: {
         position: 'absolute',
-        top: -26, // Lifted for a perfect "float" within the cutout gap
+        top: -26,
         width: CIRCLE_SIZE,
         height: CIRCLE_SIZE,
         borderRadius: CIRCLE_SIZE / 2,
         zIndex: 1,
+        // Add shadow for circle
+        shadowColor: "#000",
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+        elevation: 5,
     },
     tabItemsContainer: {
         flex: 1,
@@ -221,8 +245,9 @@ const styles = StyleSheet.create({
     },
     label: {
         position: 'absolute',
-        fontSize: 10,
+        fontSize: 12, // Increased from 10
         textAlign: 'center',
         width: '100%',
+        bottom: Platform.OS === 'ios' ? 22 : 8, // Lowered slightly based on feedback
     },
 });

@@ -14,6 +14,8 @@ export const palette = {
 
     // Neutrals
     grey100: '#F2F3F5',   // Pale Grey (app background)
+    grey200: '#E4E4E7',   // Darker Grey (navbar background)
+    grey300: '#D1D5DB',   // Even Darker Grey (navbar contrast)
     grey600: '#666666',   // Accessible Dark Grey (v7 contrast)
     black: '#202020',     // Off-Black (headings, primary text)
     white: '#FFFFFF',     // Pure White (cards, surfaces)

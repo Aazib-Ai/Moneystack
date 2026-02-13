@@ -19,12 +19,24 @@ export interface TextProps extends RNTextProps {
     variant?: TextVariant;
     color?: 'textHeading' | 'textBody' | 'inverseText' | 'primary' | 'secondary' | 'tertiary' | 'error';
     weight?: 'regular' | 'medium' | 'semibold' | 'bold';
+    center?: boolean;
+    mt?: number | string;
+    mb?: number | string;
+    ml?: number | string;
+    mr?: number | string;
+    flex?: number;
 }
 
 export const Text: React.FC<TextProps> = ({
     variant = 'body',
     color = 'textBody',
     weight,
+    center,
+    mt,
+    mb,
+    ml,
+    mr,
+    flex,
     style,
     ...props
 }) => {
@@ -43,6 +55,12 @@ export const Text: React.FC<TextProps> = ({
                 {
                     fontFamily: getFontFamily(resolvedWeight),
                     color: resolvedColor,
+                    textAlign: center ? 'center' : undefined,
+                    marginTop: mt ? (typeof mt === 'number' ? mt : (theme.spacing[mt as keyof typeof theme.spacing] ?? 0)) : undefined,
+                    marginBottom: mb ? (typeof mb === 'number' ? mb : (theme.spacing[mb as keyof typeof theme.spacing] ?? 0)) : undefined,
+                    marginLeft: ml ? (typeof ml === 'number' ? ml : (theme.spacing[ml as keyof typeof theme.spacing] ?? 0)) : undefined,
+                    marginRight: mr ? (typeof mr === 'number' ? mr : (theme.spacing[mr as keyof typeof theme.spacing] ?? 0)) : undefined,
+                    flex: flex,
                 },
                 style,
             ]}

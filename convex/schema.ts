@@ -40,6 +40,24 @@ export default defineSchema({
         .index("by_user_type", ["userId", "type"])
         .index("by_local_id", ["userId", "localId"]),
 
+    accounts: defineTable({
+        // User reference
+        userId: v.id("users"),
+        localId: v.string(),          // Client-generated UUID
+
+        // Account data
+        name: v.string(),
+        currency: v.string(),
+        icon: v.string(),             // Emoji string
+
+        // Timestamps
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_local_id", ["userId", "localId"]),
+
     transactions: defineTable({
         // User reference
         userId: v.id("users"),
@@ -51,6 +69,7 @@ export default defineSchema({
         currency: v.string(),
         note: v.optional(v.string()),
         categoryId: v.optional(v.string()),
+        accountId: v.optional(v.string()),  // Link to account local_id
         date: v.number(),
 
         // Timestamps

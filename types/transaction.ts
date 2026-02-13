@@ -29,7 +29,8 @@ export interface Transaction {
     amount: number;                // Always positive, type determines sign
     currency: string;              // ISO 4217 code (e.g., "PKR", "USD")
     note?: string;                 // User description
-    categoryId?: string;           // Future: link to categories
+    categoryId?: string;           // link to categories
+    accountId?: string;            // link to accounts
     date: number;                  // Unix timestamp
 
     // Timestamps
@@ -39,6 +40,10 @@ export interface Transaction {
     // Sync metadata
     syncStatus: SyncStatus;
     lastSyncedAt?: number;
+    /**
+     * Timestamp of deletion (if soft deleted)
+     */
+    deletedAt?: number | null;
 
     // Future LLM fields (nullable for now)
     merchant?: string;             // Auto-detected merchant name
@@ -58,6 +63,7 @@ export interface CreateTransactionInput {
     note?: string;
     date?: number;                 // Optional, defaults to now
     categoryId?: string;
+    accountId: string;             // Required
 }
 
 /**
@@ -70,6 +76,7 @@ export interface UpdateTransactionInput {
     note?: string;
     date?: number;
     categoryId?: string;
+    accountId?: string;
 }
 
 /**
@@ -80,6 +87,7 @@ export interface TransactionFilters {
     startDate?: number;
     endDate?: number;
     categoryId?: string;
+    accountId?: string;
     searchQuery?: string;          // Search in note, merchant
     limit?: number;                // Pagination limit
     offset?: number;               // Pagination offset

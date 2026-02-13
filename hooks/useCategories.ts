@@ -104,7 +104,7 @@ export function useCategories(filters?: CategoryFilters) {
             loadCategories();
         });
         return unsubscribe;
-    }, []);
+    }, [loadCategories]);
 
     // Derived data
     const incomeCategories = categories.filter(cat => cat.type === 'income');

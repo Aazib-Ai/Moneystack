@@ -6,25 +6,37 @@ import { Box } from './Box';
 import { Text } from './Text';
 
 interface InputProps extends TextInputProps {
-    label: string;
+    label?: string;
     isPassword?: boolean;
+    borderless?: boolean;
+    noMargin?: boolean;
 }
 
-export const Input: React.FC<InputProps> = ({ label, isPassword, style, ...props }) => {
+export const Input: React.FC<InputProps> = ({
+    label,
+    isPassword,
+    borderless,
+    noMargin,
+    style,
+    ...props
+}) => {
     const { theme } = useUnistyles();
     const [showPassword, setShowPassword] = useState(false);
 
     return (
-        <Box mb="lg">
-            <Text variant="body" weight="medium" color="tertiary" style={{ marginBottom: 8 }}>
-                {label}
-            </Text>
+        <Box mb={noMargin ? undefined : "lg"}>
+            {label && (
+                <Text variant="body" weight="medium" color="tertiary" style={{ marginBottom: 8 }}>
+                    {label}
+                </Text>
+            )}
             <Box style={styles.inputContainer}>
                 <TextInput
                     style={[
                         styles.input,
                         {
-                            borderColor: theme.colors.border,
+                            borderColor: borderless ? 'transparent' : theme.colors.border,
+                            borderWidth: borderless ? 0 : 1,
                             color: theme.colors.textHeading,
                             paddingRight: isPassword ? 44 : 16,
                             fontFamily: 'SpaceGrotesk_400Regular'

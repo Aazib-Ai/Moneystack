@@ -40,6 +40,25 @@ class TransactionService {
     async createTransaction(input: CreateTransactionInput): Promise<Transaction> {
         console.log('Creating transaction with input:', input);
 
+        // 1. Verify Account exists
+        // We need to check if the account exists to link it properly
+        // Dynamic import to avoid circular dependency if accountService uses transactionService
+        const { accountService } = require('./accountService');
+        const account = await accountService.getAccountById(input.accountId);
+
+        if (!account) {
+            throw new Error(`Account not found with ID: ${input.accountId}`);
+        }
+
+        // 2. Validate Balance (Business Rule: No Overdrafts)
+        if (input.type === 'expense') {
+            // Check if expense exceeds current balance
+            // Note: account.balance is already computed from DB
+            if (input.amount > account.balance) {
+                throw new Error(`Insufficient balance. Available: ${account.balance}, Required: ${input.amount}`);
+            }
+        }
+
         const db = database.getDb();
         const now = Date.now();
 
@@ -50,6 +69,7 @@ class TransactionService {
             currency: input.currency || this.getDefaultCurrency(),
             note: input.note,
             categoryId: input.categoryId,
+            accountId: input.accountId, // Ensure accountId is set
             date: input.date || now,
             createdAt: now,
             updatedAt: now,
@@ -62,9 +82,9 @@ class TransactionService {
         // Insert into database
         db.executeSync(
             `INSERT INTO transactions (
-        id, type, amount, currency, note, category_id, date,
+        id, type, amount, currency, note, category_id, account_id, date,
         created_at, updated_at, sync_status, source
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 transaction.id,
                 transaction.type,
@@ -72,6 +92,7 @@ class TransactionService {
                 transaction.currency,
                 transaction.note || null,
                 transaction.categoryId || null,
+                transaction.accountId || null,
                 transaction.date,
                 transaction.createdAt,
                 transaction.updatedAt,
@@ -129,6 +150,10 @@ class TransactionService {
             updates.push('category_id = ?');
             values.push(input.categoryId);
         }
+        if (input.accountId !== undefined) {
+            updates.push('account_id = ?');
+            values.push(input.accountId);
+        }
 
         if (updates.length === 0) {
             // No changes
@@ -161,10 +186,10 @@ class TransactionService {
         const db = database.getDb();
         const now = Date.now();
 
-        // Mark as pending deletion
+        // Mark as pending deletion and set deleted_at
         db.executeSync(
-            'UPDATE transactions SET sync_status = ?, updated_at = ? WHERE id = ?',
-            ['pending', now, id]
+            'UPDATE transactions SET sync_status = ?, updated_at = ?, deleted_at = ? WHERE id = ?',
+            ['pending', now, now, id]
         );
 
         // Add to sync queue
@@ -181,7 +206,7 @@ class TransactionService {
         const db = database.getDb();
 
         const result = db.executeSync(
-            'SELECT * FROM transactions WHERE id = ?',
+            'SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL',
             [id]
         );
         const row = result.rows?.[0];
@@ -200,7 +225,7 @@ class TransactionService {
 
         const db = database.getDb();
 
-        let query = 'SELECT * FROM transactions WHERE 1=1';
+        let query = 'SELECT * FROM transactions WHERE deleted_at IS NULL';
         const params: any[] = [];
 
         if (filters?.type) {
@@ -221,6 +246,11 @@ class TransactionService {
         if (filters?.categoryId) {
             query += ' AND category_id = ?';
             params.push(filters.categoryId);
+        }
+
+        if (filters?.accountId) {
+            query += ' AND account_id = ?';
+            params.push(filters.accountId);
         }
 
         if (filters?.searchQuery) {
@@ -263,13 +293,14 @@ class TransactionService {
      * Mark transaction as synced
      */
     async markAsSynced(id: string, convexId: string): Promise<void> {
+        await database.waitForReady();
         const db = database.getDb();
-        const now = Date.now();
 
-        db.executeSync(
-            'UPDATE transactions SET sync_status = ?, convex_id = ?, last_synced_at = ? WHERE id = ?',
-            ['synced', convexId, now, id]
-        );
+        db.executeSync(`
+      UPDATE transactions 
+      SET convex_id = ?, sync_status = 'synced', last_synced_at = ?
+      WHERE id = ?
+    `, [convexId, Date.now(), id]);
 
         // Remove from sync queue
         db.executeSync(
@@ -291,6 +322,36 @@ class TransactionService {
     }
 
     /**
+     * Bulk mark multiple transactions as synced (performance optimization)
+     */
+    async bulkMarkAsSynced(updates: Array<{ localId: string; convexId: string }>): Promise<void> {
+        if (updates.length === 0) return;
+
+        await database.waitForReady();
+        const db = database.getDb();
+        const now = Date.now();
+
+        // Use a transaction for atomicity and performance
+        db.executeSync('BEGIN TRANSACTION');
+        try {
+            for (const { localId, convexId } of updates) {
+                db.executeSync(`
+                    UPDATE transactions 
+                    SET convex_id = ?, sync_status = 'synced', last_synced_at = ?
+                    WHERE id = ?
+                `, [convexId, now, localId]);
+
+                // Remove from sync queue
+                db.executeSync('DELETE FROM sync_queue WHERE transaction_id = ?', [localId]);
+            }
+            db.executeSync('COMMIT');
+        } catch (error) {
+            db.executeSync('ROLLBACK');
+            throw error;
+        }
+    }
+
+    /**
      * Map database row to Transaction object
      */
     private mapRowToTransaction(row: any): Transaction {
@@ -302,6 +363,7 @@ class TransactionService {
             currency: row.currency,
             note: row.note || undefined,
             categoryId: row.category_id || undefined,
+            accountId: row.account_id || undefined,
             date: row.date,
             createdAt: row.created_at,
             updatedAt: row.updated_at,
@@ -312,110 +374,128 @@ class TransactionService {
             tags: database.parseTags(row.tags),
             confidence: row.confidence || undefined,
             source: row.source || undefined,
+            deletedAt: row.deleted_at || null,
         };
     }
     /**
      * Sync local database with remote transactions (Pull & Reconcile)
      */
     async syncWithRemote(remoteTransactions: Transaction[]): Promise<void> {
+        const startTime = Date.now();
+        await database.waitForReady();
         const db = database.getDb();
-        const start = Date.now();
 
-        console.log(`TransactionService: Reconciling ${remoteTransactions.length} remote transactions`);
-
-        // 1. Map remote IDs for quick lookup
-        const remoteLocalIdMap = new Set(remoteTransactions.map((t) => t.id));
-
-        // 2. Get all local 'synced' transactions
-        // We only delete 'synced' ones that are missing from server.
-        const localSyncedResult = db.executeSync(
-            "SELECT id FROM transactions WHERE sync_status = 'synced'"
-        );
-        // Handle op-sqlite result format
-        const localSynced = localSyncedResult.rows?._array || (localSyncedResult.rows && Array.from(localSyncedResult.rows)) || [];
-
-        // 3. Identify and Delete Orphans
-        const orphans: string[] = [];
-        // Iterate depending on structure
-        for (let i = 0; i < localSynced.length; i++) {
-            // op-sqlite might return array of objects directly if configured, or { item: ... }
-            // Based on `getTransactions` implementation: `(result.rows || []).map` implies it is an array-like or array.
-            // safely handle both
-            const tx = localSynced[i];
-            if (tx && tx.id && !remoteLocalIdMap.has(tx.id)) {
-                orphans.push(tx.id);
-            }
+        if (remoteTransactions.length === 0) {
+            return;
         }
 
-        if (orphans.length > 0) {
-            console.log(`TransactionService: Found ${orphans.length} orphaned transactions to delete`);
-            const placeholders = orphans.map(() => '?').join(',');
-            db.executeSync(
-                `DELETE FROM transactions WHERE id IN (${placeholders})`,
-                orphans
-            );
-        }
-
-        // 4. Upsert Remote Transactions
-        let upsertCount = 0;
-
+        // Wrap all operations in a transaction for performance and atomicity
+        db.executeSync('BEGIN TRANSACTION');
         try {
-            db.executeSync('BEGIN TRANSACTION');
+            let deletedCount = 0;
+            let upsertedCount = 0;
 
-            for (const remoteTx of remoteTransactions) {
-                // Check local status to avoid overwriting pending edits
-                const existingResult = db.executeSync(
-                    'SELECT sync_status FROM transactions WHERE id = ?',
-                    [remoteTx.id]
-                );
-                const existing = existingResult.rows?.[0];
+            // Get all local transactions for comparison
+            const localResult = db.executeSync(`
+                SELECT id, updated_at, deleted_at 
+                FROM transactions 
+                WHERE deleted_at IS NULL
+            `);
+            const localMap = new Map<string, { updatedAt: number; deletedAt: number | null }>(
+                (localResult.rows?._array || localResult.rows || []).map((row: any) => [
+                    row.id,
+                    { updatedAt: row.updated_at, deletedAt: row.deleted_at }
+                ])
+            );
 
-                if (existing && existing.sync_status === 'pending') {
-                    // Local edit pending. Skip overwriting with server data.
-                    continue;
+            const remoteIds = new Set(remoteTransactions.map(tx => tx.id));
+
+            // 1. Delete local transactions that don't exist remotely (were deleted on another device)
+            for (const [localId, localData] of localMap) {
+                if (!remoteIds.has(localId) && !localData.deletedAt) {
+                    db.executeSync(`
+                        UPDATE transactions 
+                        SET deleted_at = ?, sync_status = 'synced'
+                        WHERE id = ?
+                    `, [Date.now(), localId]);
+                    deletedCount++;
                 }
+            }
 
-                // Upsert
-                db.executeSync(
-                    `INSERT OR REPLACE INTO transactions (
-                        id, convex_id, type, amount, currency, note, category_id, date,
-                        created_at, updated_at, sync_status, source, last_synced_at,
-                        merchant, location, tags, confidence
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    [
-                        remoteTx.id,
-                        remoteTx.convexId,
-                        remoteTx.type,
-                        remoteTx.amount,
-                        remoteTx.currency,
-                        remoteTx.note || null,
-                        remoteTx.categoryId || null,
-                        remoteTx.date,
-                        remoteTx.createdAt,
-                        remoteTx.updatedAt,
-                        'synced', // matches server
-                        remoteTx.source || null,
+            // 2. Insert or update remote transactions
+            for (const remote of remoteTransactions) {
+                const local = localMap.get(remote.id);
+
+                if (!local) {
+                    // Insert new remote transaction
+                    db.executeSync(`
+                        INSERT INTO transactions (
+                            id, convex_id, type, amount, currency, note, category_id, account_id,
+                            date, created_at, updated_at, sync_status, last_synced_at,
+                            merchant, location, tags, confidence, source, deleted_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    `, [
+                        remote.id,
+                        remote.convexId,
+                        remote.type,
+                        remote.amount,
+                        remote.currency,
+                        remote.note || null,
+                        remote.categoryId || null,
+                        remote.accountId || null,
+                        remote.date,
+                        remote.createdAt,
+                        remote.updatedAt,
+                        'synced',
                         Date.now(),
-                        remoteTx.merchant || null,
-                        remoteTx.location || null,
-                        database.stringifyTags(remoteTx.tags),
-                        remoteTx.confidence || null,
-                    ]
-                );
-                upsertCount++;
+                        remote.merchant || null,
+                        remote.location || null,
+                        remote.tags ? JSON.stringify(remote.tags) : null,
+                        remote.confidence || null,
+                        remote.source || null,
+                        null // not deleted
+                    ]);
+                    upsertedCount++;
+                } else if (remote.updatedAt > local.updatedAt) {
+                    // Update if remote is newer
+                    db.executeSync(`
+                        UPDATE transactions 
+                        SET convex_id = ?, type = ?, amount = ?, currency = ?, note = ?, 
+                            category_id = ?, account_id = ?, date = ?, updated_at = ?, 
+                            sync_status = ?, last_synced_at = ?,
+                            merchant = ?, location = ?, tags = ?, confidence = ?, source = ?
+                        WHERE id = ?
+                    `, [
+                        remote.convexId,
+                        remote.type,
+                        remote.amount,
+                        remote.currency,
+                        remote.note || null,
+                        remote.categoryId || null,
+                        remote.accountId || null,
+                        remote.date,
+                        remote.updatedAt,
+                        'synced',
+                        Date.now(),
+                        remote.merchant || null,
+                        remote.location || null,
+                        remote.tags ? JSON.stringify(remote.tags) : null,
+                        remote.confidence || null,
+                        remote.source || null,
+                        remote.id
+                    ]);
+                    upsertedCount++;
+                }
             }
 
             db.executeSync('COMMIT');
-        } catch (e) {
-            console.error('TransactionService: Sync failed, rolling back', e);
+            const duration = Date.now() - startTime;
+            console.log(`TransactionService: Sync complete. Deleted ${deletedCount}, Upserted ${upsertedCount}. Took ${duration}ms`);
+        } catch (error) {
             db.executeSync('ROLLBACK');
-            throw e;
+            console.error('TransactionService: Sync failed, rolled back:', error);
+            throw error;
         }
-
-        console.log(
-            `TransactionService: Sync complete. Deleted ${orphans.length}, Upserted ${upsertCount}. Took ${Date.now() - start
-            }ms`
-        );
     }
 
     /**

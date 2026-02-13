@@ -38,6 +38,8 @@ export default function HomeScreen() {
       // Wipe local database (Security)
       await transactionService.clearAllTransactions();
       await categoryService.clearAllCategories();
+      const { accountService } = require('@/services/accountService');
+      await accountService.clearAllAccounts();
 
       await signOut();
       console.log("Logout complete");

@@ -11,6 +11,7 @@ import { useConvex, useMutation } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { api } from '../convex/_generated/api';
+import { accountService } from './accountService';
 import { categoryService } from './categoryService';
 import { transactionService } from './transactionService';
 
@@ -149,6 +150,7 @@ export function useSyncManager() {
     const syncTransaction = useMutation((api as any).transactions?.syncTransaction);
     const bulkSync = useMutation((api as any).transactions?.bulkSync);
     const bulkSyncCategories = useMutation((api as any).categories?.bulkSyncCategories);
+    const bulkSyncAccounts = useMutation((api as any).accounts?.bulkSync);
     const seedCategories = useMutation((api as any).categories?.seedCategories);
 
     /**
@@ -189,6 +191,7 @@ export function useSyncManager() {
                         currency: tx.currency,
                         note: tx.note,
                         categoryId: tx.categoryId,
+                        accountId: tx.accountId,
                         date: tx.date,
                         createdAt: tx.createdAt,
                         updatedAt: tx.updatedAt,
@@ -200,15 +203,38 @@ export function useSyncManager() {
                     })),
                 });
 
-                // Mark as synced locally
-                if (results) {
-                    for (const result of results) {
-                        await transactionService.markAsSynced(
+                // Bulk mark as synced locally (performance optimization)
+                if (results && results.length > 0) {
+                    await transactionService.bulkMarkAsSynced(results);
+                    console.log(`Synced ${results.length} transactions`);
+                }
+            }
+
+            // 1.1 Push Local Account Changes
+            const pendingAccounts = await accountService.getPendingSync();
+
+            if (pendingAccounts.length > 0 && bulkSyncAccounts) {
+                console.log(`SyncManager: Syncing ${pendingAccounts.length} pending accounts`);
+
+                const accResults = await bulkSyncAccounts({
+                    accounts: pendingAccounts.map((acc) => ({
+                        localId: acc.id,
+                        name: acc.name,
+                        currency: acc.currency,
+                        icon: acc.icon,
+                        createdAt: acc.createdAt,
+                        updatedAt: acc.updatedAt,
+                    })),
+                });
+
+                if (accResults) {
+                    for (const result of accResults) {
+                        await accountService.markAsSynced(
                             result.localId,
                             result.convexId as string
                         );
                     }
-                    console.log(`Synced ${results.length} transactions`);
+                    console.log(`Synced ${accResults.length} accounts`);
                 }
             }
 
@@ -225,6 +251,7 @@ export function useSyncManager() {
                     currency: doc.currency,
                     note: doc.note,
                     categoryId: doc.categoryId,
+                    accountId: doc.accountId,
                     date: doc.date,
                     createdAt: doc.createdAt,
                     updatedAt: doc.updatedAt,
@@ -237,6 +264,25 @@ export function useSyncManager() {
                 }));
 
                 await transactionService.syncWithRemote(mappedTransactions as any);
+            }
+
+            // 2.1 Pull Remote Account Changes
+            console.log('SyncManager: Pulling latest accounts from Convex...');
+            const remoteAccounts = await convex.query(api.accounts.getAccounts, {});
+
+            if (remoteAccounts) {
+                const mappedAccounts = remoteAccounts.map((doc: any) => ({
+                    id: doc.localId,
+                    convexId: doc._id,
+                    name: doc.name,
+                    currency: doc.currency,
+                    icon: doc.icon,
+                    createdAt: doc.createdAt,
+                    updatedAt: doc.updatedAt,
+                    syncStatus: 'synced',
+                }));
+
+                await accountService.syncWithRemote(mappedAccounts as any);
             }
 
             // 3. Seed Categories on First Sync (for new users)

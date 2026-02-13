@@ -468,6 +468,7 @@ class CategoryService {
             createdAt: row.created_at,
             updatedAt: row.updated_at,
             syncStatus: row.sync_status,
+            deletedAt: row.deleted_at || null,
         };
     }
 

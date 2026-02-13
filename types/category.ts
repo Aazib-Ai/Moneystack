@@ -48,6 +48,10 @@ export interface Category {
     // Sync metadata
     syncStatus: CategorySyncStatus;
     lastSyncedAt?: number;
+    /**
+     * Timestamp of deletion (if soft deleted)
+     */
+    deletedAt?: number | null;
 }
 
 /**

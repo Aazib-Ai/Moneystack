@@ -39,6 +39,7 @@ export const lightTheme = {
         // UI Elements
         shadow: palette.shadow,        // Shadow color
         link: palette.linkBlue,        // Link text color
+        navbarBackground: palette.midnight, // Dark, high contrast navbar
 
         // Category Colors
         categoryPink: palette.categoryPink,
@@ -134,6 +135,7 @@ export const darkTheme = {
         // UI Elements
         shadow: palette.shadow,        // Shadow color
         link: palette.linkBlue,        // Link text color
+        navbarBackground: palette.darkSurface, // Consistent with surface in dark mode
 
         // Category Colors (Same as light for consistent branding)
         categoryPink: palette.categoryPink,

@@ -5,6 +5,8 @@
  */
 
 import { open } from '@op-engineering/op-sqlite';
+import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 import { encryptionKeyService } from './encryptionKeyService';
 
 const DB_NAME = 'moneystack.db';
@@ -22,7 +24,7 @@ class DatabaseService {
         await this.initPromise;
     }
 
-    private async doInit(): Promise<void> {
+    private async doInit(attempt = 1): Promise<void> {
         try {
             const encryptionKey = await encryptionKeyService.getOrCreateKey();
 
@@ -33,7 +35,21 @@ class DatabaseService {
 
             // Verify encryption
             const result = this.db.executeSync('PRAGMA cipher_version;');
-            console.log('SQLCipher version:', result.rows?.[0]?.cipher_version);
+            const cipherRow = result.rows?.[0];
+
+            if (__DEV__) {
+                console.log('SQLCipher PRAGMA result (raw):', JSON.stringify(cipherRow));
+            }
+
+            // The key might be 'cipher_version' or another property
+            const cipherVersion = cipherRow?.cipher_version || cipherRow?.['cipher_version'];
+
+            if (!cipherVersion) {
+                console.error('❌ CRITICAL: SQLCipher encryption NOT active! Raw result:', cipherRow);
+                throw new Error('Database encryption verification failed - SQLCipher not properly linked');
+            }
+
+            console.log('✅ SQLCipher version:', cipherVersion);
 
             this.runMigrations();
             this.isInitialized = true;
@@ -41,8 +57,80 @@ class DatabaseService {
             // Log database path for debugging
             const dbPath = this.db.getDbPath?.() || 'unknown';
             console.log('Encrypted database initialized at:', dbPath);
-        } catch (error) {
-            console.error('Database init failed:', error);
+        } catch (error: any) {
+            console.error(`Database init failed (attempt ${attempt}):`, error);
+
+            // Check for specific encryption/memory errors that indicate a mismatch
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            const isEncryptionError = errorMessage.includes('out of memory') ||
+                errorMessage.includes('file is not a database') ||
+                errorMessage.includes('encryption verification failed');
+
+            if (isEncryptionError && attempt === 1) {
+                console.warn('⚠️ Encryption mismatch detected. Providing fresh start by deleting incompatible database...');
+
+                try {
+                    // Try to use the db instance to delete itself if available
+                    if (this.db && typeof this.db.delete === 'function') {
+                        console.log('Attempting to delete database via db.delete()...');
+                        try {
+                            this.db.delete();
+                            this.db = null;
+                            console.log('✅ Incompatible database deleted via db.delete(). Retrying initialization...');
+                            return this.doInit(2);
+                        } catch (e) {
+                            console.warn('db.delete() failed, falling back to FileSystem:', e);
+                        }
+                    }
+
+                    // Close existing connection if any
+                    if (this.db) {
+                        try { this.db.close(); } catch (e) { /* ignore */ }
+                        this.db = null;
+                    }
+
+                    // Construct database path based on platform
+                    // op-sqlite uses specific locations
+                    let dbPath = '';
+                    if (Platform.OS === 'ios') {
+                        dbPath = `${FileSystem.documentDirectory}${DB_NAME}`;
+                    } else {
+                        // Android default location for op-sqlite
+                        // verify if we can get it from a constant, otherwise use standard Android implementation detail
+                        // /data/user/0/com.package/databases/moneystack.db
+                        // For now, let's try to trust the clean wiping from the file system
+                        dbPath = `${FileSystem.documentDirectory}../databases/${DB_NAME}`;
+                    }
+
+                    // Also try the getDbPath if available from a temp instance
+                    // But we closed it. 
+
+                    // Best effort deletion of likely paths
+                    const pathsToDelete = [
+                        `${FileSystem.documentDirectory}SQLite/${DB_NAME}`, // iOS alternate
+                        `${FileSystem.documentDirectory}${DB_NAME}`,
+                        // Android standard
+                        `${FileSystem.documentDirectory}../databases/${DB_NAME}`,
+                        `${FileSystem.documentDirectory}../databases/${DB_NAME}-shm`,
+                        `${FileSystem.documentDirectory}../databases/${DB_NAME}-wal`
+                    ];
+
+                    for (const path of pathsToDelete) {
+                        const info = await FileSystem.getInfoAsync(path);
+                        if (info.exists) {
+                            console.log(`Deleting incompatible DB file at: ${path}`);
+                            await FileSystem.deleteAsync(path, { idempotent: true });
+                        }
+                    }
+
+                    console.log('✅ Incompatible database deleted. Retrying initialization...');
+                    return this.doInit(2); // Retry initialization
+                } catch (cleanupError) {
+                    console.error('Failed to cleanup database:', cleanupError);
+                    throw error; // Throw original error if cleanup fails
+                }
+            }
+
             this.db = null;
             throw error;
         }
@@ -71,6 +159,8 @@ class DatabaseService {
         if (currentVersion < 1) this.migrateToV1();
         if (currentVersion < 2) this.migrateToV2();
         if (currentVersion < 3) this.migrateToV3();
+        if (currentVersion < 4) this.migrateToV4();
+        if (currentVersion < 5) this.migrateToV5();
     }
 
     private migrateToV1(): void {
@@ -147,6 +237,50 @@ class DatabaseService {
 
         this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [3, Date.now()]);
         console.log('Migration V3 completed');
+    }
+
+    private migrateToV4(): void {
+        // Create accounts table
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS accounts (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        name TEXT NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'PKR',
+        icon TEXT NOT NULL DEFAULT '🏦',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_accounts_sync_status ON accounts(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_accounts_convex_id ON accounts(convex_id);
+    `);
+
+        // Add account_id column to transactions
+        this.db!.executeSync('ALTER TABLE transactions ADD COLUMN account_id TEXT REFERENCES accounts(id);');
+        this.db!.executeSync('CREATE INDEX IF NOT EXISTS idx_transactions_account_id ON transactions(account_id);');
+
+        this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [4, Date.now()]);
+        console.log('Migration V4 completed');
+    }
+
+    private migrateToV5(): void {
+        // Add deleted_at to transactions for soft delete support
+        this.db!.executeSync('ALTER TABLE transactions ADD COLUMN deleted_at INTEGER;');
+        this.db!.executeSync('CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at ON transactions(deleted_at);');
+
+        // Add deleted_at to accounts
+        this.db!.executeSync('ALTER TABLE accounts ADD COLUMN deleted_at INTEGER;');
+        this.db!.executeSync('CREATE INDEX IF NOT EXISTS idx_accounts_deleted_at ON accounts(deleted_at);');
+
+        // Add deleted_at to categories
+        this.db!.executeSync('ALTER TABLE categories ADD COLUMN deleted_at INTEGER;');
+        this.db!.executeSync('CREATE INDEX IF NOT EXISTS idx_categories_deleted_at ON categories(deleted_at);');
+
+        this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [5, Date.now()]);
+        console.log('Migration V5 completed');
     }
 
     isReady(): boolean {

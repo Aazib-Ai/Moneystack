@@ -94,7 +94,7 @@ export function useTransactions(filters?: TransactionFilters) {
             loadTransactions(true); // Force refresh from DB
         });
         return unsubscribe;
-    }, []);
+    }, [loadTransactions]);
 
     /**
      * Add a new transaction
