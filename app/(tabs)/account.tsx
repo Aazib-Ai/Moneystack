@@ -1,12 +1,12 @@
-import { Box, Input, Text } from '@/components/ui';
+import { AccountActionsSheet } from '@/components/transactions/AccountActionsSheet';
+import { CreateEditAccountSheet } from '@/components/transactions/CreateEditAccountSheet';
+import { Box, Text } from '@/components/ui';
 import { useAccounts } from '@/hooks/useAccounts';
 import { AccountWithBalance } from '@/types/account';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
     Alert,
-    Modal,
-    Pressable,
     RefreshControl,
     ScrollView,
     StyleSheet,
@@ -25,38 +25,15 @@ export default function AccountScreen() {
     const insets = useSafeAreaInsets();
     const { accounts, isLoading, refresh, createAccount, updateAccount, deleteAccount, adjustBalance } = useAccounts();
 
-    const [isCreating, setIsCreating] = useState(false);
-    const [newAccountName, setNewAccountName] = useState('');
-    const [initialBalance, setInitialBalance] = useState('');
-
-    // Account Actions State
+    // Bottom Sheet Visibility
+    const [actionSheetVisible, setActionSheetVisible] = useState(false);
+    const [createEditVisible, setCreateEditVisible] = useState(false);
+    const [sheetMode, setSheetMode] = useState<'create' | 'edit' | 'adjust'>('create');
     const [selectedAccount, setSelectedAccount] = useState<AccountWithBalance | null>(null);
-    const [isEditing, setIsEditing] = useState(false);
-    const [editName, setEditName] = useState('');
-
-    // Balance Adjustment State
-    const [isAdjusting, setIsAdjusting] = useState(false);
-    const [adjustmentAmount, setAdjustmentAmount] = useState('');
-    const [adjustmentType, setAdjustmentType] = useState<'income' | 'expense'>('income');
 
     const netWorth = useMemo(() => {
         return accounts.reduce((acc, curr) => acc + curr.balance, 0);
     }, [accounts]);
-
-    const handleCreate = async () => {
-        if (!newAccountName.trim()) return;
-        try {
-            await createAccount({
-                name: newAccountName.trim(),
-                initialBalance: initialBalance ? parseFloat(initialBalance) : 0
-            });
-            setNewAccountName('');
-            setInitialBalance('');
-            setIsCreating(false);
-        } catch (error) {
-            console.error('Failed to create account:', error);
-        }
-    };
 
     const handleDelete = (account: AccountWithBalance) => {
         Alert.alert(
@@ -70,6 +47,7 @@ export default function AccountScreen() {
                     onPress: async () => {
                         try {
                             await deleteAccount(account.id);
+                            setActionSheetVisible(false);
                         } catch (error) {
                             console.error('Failed to delete account:', error);
                         }
@@ -77,6 +55,29 @@ export default function AccountScreen() {
                 },
             ]
         );
+    };
+
+    const handleAccountPress = (account: AccountWithBalance) => {
+        setSelectedAccount(account);
+        setActionSheetVisible(true);
+    };
+
+    const openCreate = () => {
+        setSheetMode('create');
+        setSelectedAccount(null);
+        setCreateEditVisible(true);
+    };
+
+    const openEdit = () => {
+        setActionSheetVisible(false);
+        setSheetMode('edit');
+        setCreateEditVisible(true);
+    };
+
+    const openAdjust = () => {
+        setActionSheetVisible(false);
+        setSheetMode('adjust');
+        setCreateEditVisible(true);
     };
 
     return (
@@ -88,8 +89,8 @@ export default function AccountScreen() {
                 }
             >
                 {/* Net Worth Summary */}
-                <Box p="xl" bg="surface" style={[styles.summaryCard, { borderRadius: theme.radii.card }]}>
-                    <Text variant="body" color="tertiary" mb="xs">Total Net Worth</Text>
+                <Box p="xl" bg="surface" style={[styles.summaryCard, { borderRadius: theme.radii.card, shadowColor: theme.colors.shadow }]}>
+                    <Text variant="body" color="tertiary" mb="xs" style={{ letterSpacing: 0.5 }}>TOTAL NET WORTH</Text>
                     <Text variant="display" weight="bold" color="textHeading">
                         PKR {netWorth.toLocaleString()}
                     </Text>
@@ -104,51 +105,10 @@ export default function AccountScreen() {
                 {/* Accounts Header */}
                 <Box row justify="space-between" align="center" mt="xl" mb="md" px="md">
                     <Text variant="heading" weight="bold">Accounts</Text>
-                    <TouchableOpacity onPress={() => setIsCreating(true)}>
+                    <TouchableOpacity onPress={openCreate}>
                         <Ionicons name="add-circle" size={32} color={theme.colors.primary} />
                     </TouchableOpacity>
                 </Box>
-
-                {/* Inline Creation */}
-                {isCreating && (
-                    <Box mx="md" mb="lg" p="md" bg="surface" style={{ borderRadius: theme.radii.card }}>
-                        <Text variant="subheading" weight="semibold" mb="md">Create New Account</Text>
-                        <Input
-                            label="Account Name"
-                            value={newAccountName}
-                            onChangeText={setNewAccountName}
-                            placeholder="e.g. HBL Savings"
-                            autoFocus
-                        />
-                        <Box height={12} />
-                        <Input
-                            label="Initial Balance (Optional)"
-                            value={initialBalance}
-                            onChangeText={setInitialBalance}
-                            placeholder="0.00"
-                            keyboardType="numeric"
-                        />
-                        <Box height={16} />
-                        <Box row gap="sm">
-                            <TouchableOpacity
-                                onPress={handleCreate}
-                                style={[styles.actionButton, { backgroundColor: theme.colors.primary, flex: 1 }]}
-                            >
-                                <Text color="secondary" weight="bold">Create Account</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => {
-                                    setIsCreating(false);
-                                    setNewAccountName('');
-                                    setInitialBalance('');
-                                }}
-                                style={[styles.actionButton, { backgroundColor: theme.colors.border, flex: 0.5 }]}
-                            >
-                                <Text color="textBody">Cancel</Text>
-                            </TouchableOpacity>
-                        </Box>
-                    </Box>
-                )}
 
                 {/* Account List */}
                 {accounts.length === 0 && !isLoading && (
@@ -162,10 +122,7 @@ export default function AccountScreen() {
                     <TouchableOpacity
                         key={item.id}
                         activeOpacity={0.7}
-                        onPress={() => {
-                            setSelectedAccount(item);
-                            setEditName(item.name);
-                        }}
+                        onPress={() => handleAccountPress(item)}
                     >
                         <Box
                             row
@@ -179,172 +136,37 @@ export default function AccountScreen() {
                             <Box center style={[styles.iconBox, { backgroundColor: theme.colors.background }]}>
                                 <Text style={{ fontSize: 24 }}>{item.icon || '🏦'}</Text>
                             </Box>
-
                             <Box flex={1} ml="md">
                                 <Text variant="subheading" weight="bold" color="textHeading">{item.name}</Text>
                                 <Text variant="caption" color="tertiary">
                                     PKR {item.balance.toLocaleString()}
                                 </Text>
                             </Box>
-
                             <Ionicons name="ellipsis-horizontal-circle" size={24} color={theme.colors.primary} />
                         </Box>
                     </TouchableOpacity>
                 ))}
-
                 <Box height={100} />
             </ScrollView>
 
-            {/* Account Actions Modal */}
-            <Modal
-                visible={!!selectedAccount}
-                transparent
-                animationType="fade"
-                onRequestClose={() => {
-                    setSelectedAccount(null);
-                    setIsEditing(false);
-                    setIsAdjusting(false);
-                }}
-            >
-                <Box flex={1} justify="center" align="center">
-                    <Pressable
-                        style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]}
-                        onPress={() => {
-                            setSelectedAccount(null);
-                            setIsEditing(false);
-                            setIsAdjusting(false);
-                        }}
-                    />
-                    <Box bg="surface" p="lg" m="lg" style={[styles.modalCard, { borderRadius: theme.radii.card, width: '90%', maxWidth: 400 }]}>
-                        {selectedAccount && !isEditing && !isAdjusting && (
-                            <>
-                                <Box center mb="lg">
-                                    <Text style={{ fontSize: 48, marginBottom: 12 }}>{selectedAccount.icon}</Text>
-                                    <Text variant="heading" weight="bold" style={{ textAlign: 'center' }}>{selectedAccount.name}</Text>
-                                    <Text variant="body" color="tertiary" mt="xs" style={{ textAlign: 'center' }}>
-                                        Current Balance: PKR {selectedAccount.balance.toLocaleString()}
-                                    </Text>
-                                </Box>
+            <AccountActionsSheet
+                visible={actionSheetVisible}
+                onClose={() => setActionSheetVisible(false)}
+                account={selectedAccount}
+                onEdit={openEdit}
+                onAdjustBalance={openAdjust}
+                onDelete={() => selectedAccount && handleDelete(selectedAccount)}
+            />
 
-                                <Box gap="md">
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { backgroundColor: theme.colors.primary }]}
-                                        onPress={() => setIsAdjusting(true)}
-                                    >
-                                        <Text color="secondary" weight="bold">Adjust Balance</Text>
-                                    </TouchableOpacity>
-
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { backgroundColor: theme.colors.background, borderWidth: 1, borderColor: theme.colors.border }]}
-                                        onPress={() => setIsEditing(true)}
-                                    >
-                                        <Text color="textHeading" weight="medium">Edit Account</Text>
-                                    </TouchableOpacity>
-
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { backgroundColor: theme.colors.errorSurface }]}
-                                        onPress={() => {
-                                            if (selectedAccount) {
-                                                handleDelete(selectedAccount);
-                                                setSelectedAccount(null);
-                                            }
-                                        }}
-                                    >
-                                        <Text color="error" weight="bold">Delete Account</Text>
-                                    </TouchableOpacity>
-                                </Box>
-                            </>
-                        )}
-
-                        {isEditing && (
-                            <>
-                                <Text variant="subheading" weight="bold" mb="lg">Edit Account</Text>
-                                <Input
-                                    label="Account Name"
-                                    value={editName}
-                                    onChangeText={setEditName}
-                                    autoFocus
-                                />
-                                <Box row gap="sm" mt="lg">
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { flex: 1, backgroundColor: theme.colors.primary }]}
-                                        onPress={async () => {
-                                            if (selectedAccount && editName.trim()) {
-                                                await updateAccount(selectedAccount.id, { name: editName.trim() });
-                                                setSelectedAccount(null);
-                                                setIsEditing(false);
-                                            }
-                                        }}
-                                    >
-                                        <Text color="secondary" weight="bold">Save</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { flex: 1, backgroundColor: theme.colors.border }]}
-                                        onPress={() => setIsEditing(false)}
-                                    >
-                                        <Text color="textBody">Cancel</Text>
-                                    </TouchableOpacity>
-                                </Box>
-                            </>
-                        )}
-
-                        {isAdjusting && (
-                            <>
-                                <Text variant="subheading" weight="bold" mb="md">Adjust Balance</Text>
-                                <Box row mb="md" gap="sm">
-                                    {['income', 'expense'].map((t) => (
-                                        <TouchableOpacity
-                                            key={t}
-                                            style={[
-                                                styles.typeButton,
-                                                {
-                                                    backgroundColor: adjustmentType === t ? theme.colors.primary : theme.colors.border,
-                                                    flex: 1
-                                                }
-                                            ]}
-                                            onPress={() => setAdjustmentType(t as any)}
-                                        >
-                                            <Text color={adjustmentType === t ? 'secondary' : 'textBody'} weight="bold">
-                                                {t === 'income' ? 'Add Money' : 'Withdraw'}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </Box>
-                                <Input
-                                    label="Amount"
-                                    value={adjustmentAmount}
-                                    onChangeText={setAdjustmentAmount}
-                                    keyboardType="numeric"
-                                    placeholder="0.00"
-                                    autoFocus
-                                />
-                                <Box row gap="sm" mt="lg">
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { flex: 1, backgroundColor: theme.colors.primary }]}
-                                        onPress={async () => {
-                                            const amt = parseFloat(adjustmentAmount);
-                                            if (selectedAccount && amt > 0) {
-                                                await adjustBalance(selectedAccount.id, amt, adjustmentType, 'Manual Balance Adjustment');
-                                                setSelectedAccount(null);
-                                                setIsAdjusting(false);
-                                                setAdjustmentAmount('');
-                                            }
-                                        }}
-                                    >
-                                        <Text color="secondary" weight="bold">Confirm</Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        style={[styles.modalButton, { flex: 1, backgroundColor: theme.colors.border }]}
-                                        onPress={() => setIsAdjusting(false)}
-                                    >
-                                        <Text color="textBody">Cancel</Text>
-                                    </TouchableOpacity>
-                                </Box>
-                            </>
-                        )}
-                    </Box>
-                </Box>
-            </Modal>
+            <CreateEditAccountSheet
+                visible={createEditVisible}
+                onClose={() => setCreateEditVisible(false)}
+                mode={sheetMode}
+                account={selectedAccount}
+                onCreate={createAccount}
+                onUpdate={updateAccount}
+                onAdjust={adjustBalance}
+            />
         </Box>
     );
 }
@@ -356,7 +178,6 @@ const styles = StyleSheet.create({
     summaryCard: {
         margin: 16,
         padding: 24,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.05,
         shadowRadius: 12,
@@ -371,36 +192,6 @@ const styles = StyleSheet.create({
     iconBox: {
         width: 50,
         height: 50,
-        borderRadius: 25,
-    },
-    actionButton: {
-        height: 48,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 12,
-    },
-    backdrop: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-    },
-    modalContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    modalCard: {
-        width: '85%',
-        maxWidth: 400,
-    },
-    modalButton: {
-        height: 48,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    typeButton: {
-        padding: 12,
-        borderRadius: 8,
-        alignItems: 'center',
+        borderRadius: 16, // Smoother than 25 (circle)
     },
 });

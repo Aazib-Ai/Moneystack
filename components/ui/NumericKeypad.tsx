@@ -63,7 +63,8 @@ const Key: React.FC<KeyProps> = ({ label, icon, isAction, isPrimary, span = 1, o
                 {
                     width,
                     height,
-                    // Minimalist: No background, no shadow
+                    backgroundColor: isPrimary ? bgColor : 'transparent',
+                    borderRadius: 16, // Semi-rounded for keypad keys
                     opacity: pressed ? 0.5 : 1,
                 },
             ]}
@@ -130,7 +131,6 @@ const styles = StyleSheet.create({
     container: {
         width: '100%',
         paddingHorizontal: PADDING,
-        paddingBottom: 16,
         gap: GAP,
     },
     row: {

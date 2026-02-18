@@ -14,7 +14,7 @@ import { View, ViewProps } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 type SpacingToken = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
-type ColorToken = 'background' | 'surface' | 'primary' | 'secondary' | 'tertiary' | 'error' | 'errorSurface' | 'inverseText' | 'border' | 'textHeading' | 'textBody';
+type ColorToken = 'background' | 'surface' | 'primary' | 'secondary' | 'tertiary' | 'error' | 'errorSurface' | 'inverseText' | 'border' | 'textHeading' | 'textBody' | 'activeTab' | 'textOnActiveTab' | 'expense' | 'income' | 'success';
 
 export interface BoxProps extends ViewProps {
     // Margin

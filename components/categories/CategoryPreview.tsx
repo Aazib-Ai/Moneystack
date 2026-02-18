@@ -55,7 +55,10 @@ export const CategoryPreview: React.FC<CategoryPreviewProps> = ({
                     {isEmoji(icon) ? (
                         <Text style={{
                             fontSize: 28,
+                            includeFontPadding: false,
+                            textAlignVertical: 'center',
                             textAlign: 'center',
+                            lineHeight: 36,
                         }}>
                             {icon}
                         </Text>

@@ -17,7 +17,7 @@ export const lightTheme = {
 
         // Semantic Colors (stable meaning)
         success: palette.lime,         // If brand → blue, success stays lime
-        background: palette.offWhite,  // App background
+        background: palette.grey100,  // App background (adjusted from offWhite)
         surface: palette.white,        // Card/elevated surfaces
         textHeading: palette.midnight, // Headings, important text
         textBody: palette.coolGrey,    // Body copy, secondary text

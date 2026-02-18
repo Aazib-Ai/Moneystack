@@ -7,6 +7,7 @@
  * and a one-screen flow for rapid data entry.
  */
 
+import { CategoryModal } from '@/components/categories/CategoryModal';
 import { Box, Input, Text } from '@/components/ui';
 import { NumericKeypad } from '@/components/ui/NumericKeypad';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -14,6 +15,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { AccountWithBalance } from '@/types/account';
 import { Category } from '@/types/category';
 import { CreateTransactionInput, TransactionType } from '@/types/transaction';
+import { isEmoji } from '@/utils/icon';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
@@ -42,6 +44,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 import { AccountPickerSheet } from './AccountPickerSheet';
 import { CategoryPickerSheet } from './CategoryPickerSheet';
+import { CreateEditAccountSheet } from './CreateEditAccountSheet';
+import { DatePickerSheet } from './DatePickerSheet';
 
 const LAST_USED_ACCOUNT_KEY = 'last_used_account_id';
 
@@ -65,7 +69,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
     const { theme } = useUnistyles();
     const insets = useSafeAreaInsets();
     const { accounts, createAccount, refresh: refreshAccounts } = useAccounts();
-    const { categories } = useCategories();
+    const { categories, createCategory, updateCategory, deleteCategory } = useCategories();
 
     // Form State
     const [type, setType] = useState<TransactionType>('expense');
@@ -81,6 +85,17 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
     const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
     const [isSheetVisible, setIsSheetVisible] = useState(false);
     const [isNoteModalVisible, setIsNoteModalVisible] = useState(false);
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [createAccountVisible, setCreateAccountVisible] = useState(false);
+
+    // Category Modal State
+    const [isCategoryModalVisible, setIsCategoryModalVisible] = useState(false);
+    const [editingCategory, setEditingCategory] = useState<Category | undefined>(undefined);
+
+    const handleDateChange = (selectedDate: Date) => {
+        setDate(selectedDate);
+        setShowDatePicker(false);
+    };
 
     // Animation
     const segmentIndicatorX = useSharedValue(0);
@@ -203,6 +218,49 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
         }
     };
 
+    // Category Modal Handlers
+    const handleAddCategory = () => {
+        setEditingCategory(undefined);
+        setCategoryPickerVisible(false);
+        setTimeout(() => setIsCategoryModalVisible(true), 150);
+    };
+
+    const handleEditCategory = (category: Category) => {
+        setEditingCategory(category);
+        setCategoryPickerVisible(false);
+        setTimeout(() => setIsCategoryModalVisible(true), 150);
+    };
+
+    const handleCategoryModalClose = () => {
+        setIsCategoryModalVisible(false);
+        setTimeout(() => setCategoryPickerVisible(true), 300);
+    };
+
+    const handleCategoryModalSubmit = async (input: any) => {
+        try {
+            if (editingCategory) {
+                const updated = await updateCategory(editingCategory.id, input);
+                if (updated) setSelectedCategory(updated);
+            } else {
+                const created = await createCategory(input);
+                if (created) setSelectedCategory(created);
+            }
+        } catch (error) {
+            console.error('Failed to save category:', error);
+        }
+    };
+
+    const handleCategoryDelete = async () => {
+        if (editingCategory) {
+            await deleteCategory(editingCategory.id);
+            if (selectedCategory?.id === editingCategory.id) {
+                setSelectedCategory(null);
+            }
+            setIsCategoryModalVisible(false);
+            setTimeout(() => setCategoryPickerVisible(true), 300);
+        }
+    };
+
     // Segment pill animation: pill width is (200 - 8) / 2 = 96
     const segmentIndicatorStyle = useAnimatedStyle(() => ({
         transform: [{ translateX: segmentIndicatorX.value * 96 }],
@@ -233,44 +291,66 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                     </Animated.View>
                 )}
 
-                {/* ── Note Entry Modal ── */}
-                <Modal
-                    visible={isNoteModalVisible}
-                    transparent
-                    animationType="fade"
-                    onRequestClose={() => setIsNoteModalVisible(false)}
-                >
-                    <KeyboardAvoidingView
-                        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                        style={{ flex: 1, justifyContent: 'flex-end' }}
-                    >
-                        <Pressable
-                            style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]}
-                            onPress={() => setIsNoteModalVisible(false)}
-                        />
-                        <Box
-                            bg="surface"
-                            p="lg"
-                            style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+                {/* ── Note Entry Sheet (Inline Overlay) ── */}
+                {isNoteModalVisible && (
+                    <View style={[StyleSheet.absoluteFill, { zIndex: 100 }]}>
+                        <KeyboardAvoidingView
+                            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                            style={{ flex: 1, justifyContent: 'flex-end' }}
                         >
-                            <Box row justify="space-between" align="center" mb="md">
-                                <Text variant="subheading" weight="bold">Add Note</Text>
-                                <TouchableOpacity onPress={() => setIsNoteModalVisible(false)}>
-                                    <Text color="primary" weight="bold">Done</Text>
-                                </TouchableOpacity>
-                            </Box>
-                            <Input
-                                autoFocus
-                                placeholder="Dinner with client..."
-                                value={note}
-                                onChangeText={setNote}
-                                returnKeyType="done"
-                                onSubmitEditing={() => setIsNoteModalVisible(false)}
+                            <Pressable
+                                style={StyleSheet.absoluteFill}
+                                onPress={() => setIsNoteModalVisible(false)}
                             />
-                            <Box height={insets.bottom + 16} />
-                        </Box>
-                    </KeyboardAvoidingView>
-                </Modal>
+                            <Animated.View
+                                entering={SlideInDown.duration(300).springify().damping(20)}
+                                exiting={SlideOutDown.duration(200)}
+                            >
+                                <Box
+                                    bg="surface"
+                                    p="lg"
+                                    style={{
+                                        borderTopLeftRadius: 32,
+                                        borderTopRightRadius: 32,
+                                        paddingBottom: Math.max(insets.bottom, 24),
+                                        shadowColor: theme.colors.shadow,
+                                        elevation: 24,
+                                        shadowOffset: { width: 0, height: -10 },
+                                        shadowOpacity: 0.15,
+                                        shadowRadius: 20,
+                                    }}
+                                >
+                                    {/* Handle */}
+                                    <Box center mt="xs" mb="md">
+                                        <View style={{
+                                            width: 40,
+                                            height: 4,
+                                            borderRadius: 2,
+                                            backgroundColor: theme.colors.border
+                                        }} />
+                                    </Box>
+
+                                    <Box row justify="space-between" align="center" mb="md">
+                                        <Text variant="subheading" weight="bold">Add Note</Text>
+                                        <TouchableOpacity onPress={() => setIsNoteModalVisible(false)}>
+                                            <Text color="primary" weight="bold">Done</Text>
+                                        </TouchableOpacity>
+                                    </Box>
+                                    <Input
+                                        autoFocus
+                                        placeholder="Dinner with client..."
+                                        value={note}
+                                        onChangeText={setNote}
+                                        returnKeyType="done"
+                                        onSubmitEditing={() => setIsNoteModalVisible(false)}
+                                    />
+                                    {/* Extra padding for keyboard/safe area if needed */}
+                                    <Box height={16} />
+                                </Box>
+                            </Animated.View>
+                        </KeyboardAvoidingView>
+                    </View>
+                )}
 
                 {/* ── Main Sheet ── */}
                 <View
@@ -328,7 +408,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                         <Text
                                             variant="caption"
                                             weight="bold"
-                                            style={{ color: type === 'expense' ? '#fff' : theme.colors.tertiary }}
+                                            style={{ color: type === 'expense' ? theme.colors.surface : theme.colors.tertiary }}
                                         >
                                             Expense
                                         </Text>
@@ -337,7 +417,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                         <Text
                                             variant="caption"
                                             weight="bold"
-                                            style={{ color: type === 'income' ? '#fff' : theme.colors.tertiary }}
+                                            style={{ color: type === 'income' ? theme.colors.surface : theme.colors.tertiary }}
                                         >
                                             Income
                                         </Text>
@@ -368,21 +448,60 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                     {/* Category icon (tap to pick) */}
                                     <TouchableOpacity
                                         onPress={() => setCategoryPickerVisible(true)}
+                                        activeOpacity={0.7}
                                         style={[
                                             styles.heroCategoryIcon,
                                             {
                                                 backgroundColor: selectedCategory
-                                                    ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.background)
+                                                    ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary) + '15'
                                                     : theme.colors.background,
+                                                borderColor: selectedCategory
+                                                    ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary) + '40'
+                                                    : theme.colors.border,
+                                                borderWidth: 1.5,
                                             },
                                         ]}
                                     >
-                                        <Text style={{ fontSize: 32 }}>
-                                            {selectedCategory?.icon || (type === 'expense' ? '💸' : '💰')}
-                                        </Text>
-                                        {!selectedCategory && (
-                                            <View style={[styles.badge, { backgroundColor: theme.colors.primary }]} />
-                                        )}
+                                        <Box center>
+                                            {selectedCategory ? (
+                                                isEmoji(selectedCategory.icon) ? (
+                                                    <Text style={{
+                                                        fontSize: 32,
+                                                        lineHeight: 40,
+                                                        textAlign: 'center',
+                                                    }}>
+                                                        {selectedCategory.icon}
+                                                    </Text>
+                                                ) : (
+                                                    <Ionicons
+                                                        name={selectedCategory.icon as any}
+                                                        size={32}
+                                                        color={theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.textHeading}
+                                                    />
+                                                )
+                                            ) : (
+                                                <Text style={{
+                                                    fontSize: 32,
+                                                    lineHeight: 40,
+                                                    textAlign: 'center',
+                                                }}>
+                                                    {type === 'expense' ? '💸' : '💰'}
+                                                </Text>
+                                            )}
+                                        </Box>
+
+                                        {/* Clickable Cue Indicator */}
+                                        <View style={[
+                                            styles.selectionIndicator,
+                                            {
+                                                backgroundColor: selectedCategory
+                                                    ? theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary
+                                                    : theme.colors.primary,
+                                                borderColor: theme.colors.surface,
+                                            }
+                                        ]}>
+                                            <Ionicons name="chevron-down" size={10} color={theme.colors.surface} />
+                                        </View>
                                     </TouchableOpacity>
 
                                     {/* Amount display */}
@@ -418,21 +537,41 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                                 styles.shortcutPill,
                                                 {
                                                     backgroundColor: selectedCategory?.id === cat.id
-                                                        ? theme.colors.primary
+                                                        ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.primary) + '20'
                                                         : theme.colors.background,
                                                     borderColor: selectedCategory?.id === cat.id
-                                                        ? theme.colors.primary
+                                                        ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.primary)
                                                         : theme.colors.border,
                                                 },
                                             ]}
                                         >
-                                            <Text style={{ fontSize: 18 }}>{cat.icon}</Text>
+                                            <Box style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+                                                {isEmoji(cat.icon) ? (
+                                                    <Text style={{
+                                                        fontSize: 18,
+                                                        includeFontPadding: false,
+                                                        lineHeight: 24,
+                                                        textAlignVertical: 'center',
+                                                        textAlign: 'center',
+                                                    }}>
+                                                        {cat.icon}
+                                                    </Text>
+                                                ) : (
+                                                    <Ionicons
+                                                        name={cat.icon as any}
+                                                        size={18}
+                                                        color={selectedCategory?.id === cat.id
+                                                            ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.textHeading)
+                                                            : theme.colors.textBody}
+                                                    />
+                                                )}
+                                            </Box>
                                             <Text
                                                 variant="caption"
                                                 weight="bold"
                                                 style={{
                                                     color: selectedCategory?.id === cat.id
-                                                        ? theme.colors.secondary
+                                                        ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.textHeading)
                                                         : theme.colors.textBody,
                                                 }}
                                                 ml="xs"
@@ -487,6 +626,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
 
                                 {/* Date button */}
                                 <TouchableOpacity
+                                    onPress={() => setShowDatePicker(true)}
                                     style={[
                                         styles.contextButton,
                                         { backgroundColor: theme.colors.background, borderColor: theme.colors.border },
@@ -500,7 +640,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                             </Box>
 
                             {/* ═══ Keypad ═══ */}
-                            <Box style={{ paddingBottom: 8 }}>
+                            <Box>
                                 <NumericKeypad
                                     onPress={handleKeypadPress}
                                     onDelete={handleKeypadDelete}
@@ -511,15 +651,48 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                     )}
                 </View>
 
-                {/* Sub-sheets (inside Modal so they also cover the tab bar) */}
+                {/* Local Backdrop for Sub-sheets (dims the main transaction sheet content only) */}
+                {(accountPickerVisible || categoryPickerVisible || showDatePicker || isNoteModalVisible) && (
+                    <Animated.View
+                        entering={FadeIn.duration(200)}
+                        exiting={FadeOut.duration(200)}
+                        style={[
+                            StyleSheet.absoluteFill,
+                            {
+                                backgroundColor: 'rgba(0,0,0,0.15)',
+                            }
+                        ]}
+                    >
+                        <Pressable
+                            style={StyleSheet.absoluteFill}
+                            onPress={() => {
+                                setAccountPickerVisible(false);
+                                setCategoryPickerVisible(false);
+                            }}
+                        />
+                    </Animated.View>
+                )}
+
+                {/* Sub-sheets (rendered as non-modal overlays within the same window context) */}
                 <AccountPickerSheet
                     visible={accountPickerVisible}
                     onClose={() => setAccountPickerVisible(false)}
                     accounts={accounts}
                     selectedAccountId={selectedAccount?.id}
                     onSelect={setSelectedAccount}
-                    onCreateAccount={async name => {
-                        const acc = await createAccount({ name });
+                    onAddNew={() => {
+                        setAccountPickerVisible(false);
+                        setTimeout(() => setCreateAccountVisible(true), 300);
+                    }}
+                    noModal
+                />
+
+                <CreateEditAccountSheet
+                    visible={createAccountVisible}
+                    onClose={() => setCreateAccountVisible(false)}
+                    mode="create"
+                    onCreate={async (input) => {
+                        const acc = await createAccount(input);
                         setSelectedAccount(acc as any);
                     }}
                 />
@@ -530,7 +703,28 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                     categories={categories.filter(c => c.type === type)}
                     selectedCategoryId={selectedCategory?.id}
                     onSelect={setSelectedCategory}
+                    onAddCategory={handleAddCategory}
+                    onEditCategory={handleEditCategory}
+                    noModal
                 />
+
+                {/* Category Add/Edit Modal */}
+                <CategoryModal
+                    visible={isCategoryModalVisible}
+                    category={editingCategory}
+                    onClose={handleCategoryModalClose}
+                    onSubmit={handleCategoryModalSubmit}
+                    onDelete={editingCategory ? handleCategoryDelete : undefined}
+                />
+
+                <DatePickerSheet
+                    visible={showDatePicker}
+                    onClose={() => setShowDatePicker(false)}
+                    date={date}
+                    onSelect={handleDateChange}
+                    noModal
+                />
+
             </View>
         </Modal>
     );
@@ -544,7 +738,6 @@ const styles = StyleSheet.create({
     sheet: {
         width: '100%',
         elevation: 24,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: -10 },
         shadowOpacity: 0.1,
         shadowRadius: 20,
@@ -605,16 +798,18 @@ const styles = StyleSheet.create({
         borderRadius: 26,
         alignItems: 'center',
         justifyContent: 'center',
+        position: 'relative',
     },
-    badge: {
+    selectionIndicator: {
         position: 'absolute',
-        top: -4,
-        right: -4,
-        width: 16,
-        height: 16,
-        borderRadius: 8,
+        bottom: -2,
+        right: -2,
+        width: 20,
+        height: 20,
+        borderRadius: 10,
         borderWidth: 2,
-        borderColor: '#fff',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 
     /* ── Shortcuts ── */

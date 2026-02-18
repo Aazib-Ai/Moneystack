@@ -20,7 +20,7 @@ export const palette = {
     black: '#202020',     // Off-Black (headings, primary text)
     white: '#FFFFFF',     // Pure White (cards, surfaces)
     offWhite: '#F9FAFB',  // Canvas background
-    midnight: '#111827',  // Primary Text
+    midnight: '#202020',  // Primary Text (adjusted from #111827)
     coolGrey: '#6B7280',  // Secondary Text
     cloudGrey: '#F3F4F6', // Budget Rule BG
 

@@ -47,13 +47,13 @@ export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarP
 
         return {
             d: `
-        M 0 0 
+        M -2 0 
         L ${center - curveWidth} 0 
         C ${center - curveWidth * 0.6} 0, ${center - curveWidth * 0.3} ${curveDepth}, ${center} ${curveDepth} 
         C ${center + curveWidth * 0.3} ${curveDepth}, ${center + curveWidth * 0.6} 0, ${center + curveWidth} 0 
-        L ${SCREEN_WIDTH} 0 
-        L ${SCREEN_WIDTH} ${TAB_BAR_HEIGHT} 
-        L 0 ${TAB_BAR_HEIGHT} 
+        L ${SCREEN_WIDTH + 2} 0 
+        L ${SCREEN_WIDTH + 2} ${TAB_BAR_HEIGHT + 5} 
+        L -2 ${TAB_BAR_HEIGHT + 5} 
         Z
       `,
         };
@@ -71,7 +71,7 @@ export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarP
         <View style={styles.container}>
             {/* Background SVG with dynamic cutout */}
             {/* Background SVG with dynamic cutout */}
-            <Svg width={SCREEN_WIDTH} height={TAB_BAR_HEIGHT} style={styles.svgContainer}>
+            <Svg width={SCREEN_WIDTH + 4} height={TAB_BAR_HEIGHT + 5} style={styles.svgContainer}>
                 <AnimatedPath
                     animatedProps={animatedProps}
                     fill={theme.colors.navbarBackground}
