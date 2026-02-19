@@ -1,8 +1,10 @@
+import { AssetOverview } from '@/components/assets';
 import LoanOverview from '@/components/loans/LoanOverview';
 import { AccountActionsSheet } from '@/components/transactions/AccountActionsSheet';
 import { CreateEditAccountSheet } from '@/components/transactions/CreateEditAccountSheet';
 import { Box, Text } from '@/components/ui';
 import { useAccounts } from '@/hooks/useAccounts';
+import { useAssets } from '@/hooks/useAssets';
 import { AccountWithBalance } from '@/types/account';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
@@ -25,6 +27,7 @@ export default function AccountScreen() {
     const { theme } = useUnistyles();
     const insets = useSafeAreaInsets();
     const { accounts, isLoading, refresh, createAccount, updateAccount, deleteAccount, adjustBalance } = useAccounts();
+    const { netWorthSummary: assetSummary } = useAssets();
 
     // Bottom Sheet Visibility
     const [actionSheetVisible, setActionSheetVisible] = useState(false);
@@ -34,8 +37,10 @@ export default function AccountScreen() {
     const [activeTab, setActiveTab] = useState<'accounts' | 'loan' | 'asset' | 'goals'>('accounts');
 
     const netWorth = useMemo(() => {
-        return accounts.reduce((acc, curr) => acc + curr.balance, 0);
-    }, [accounts]);
+        const accountsTotal = accounts.reduce((acc, curr) => acc + curr.balance, 0);
+        const assetsTotal = assetSummary?.totalAssets || 0;
+        return accountsTotal + assetsTotal;
+    }, [accounts, assetSummary]);
 
     const tabs = [
         { id: 'accounts', label: 'Accounts', icon: 'wallet-outline' },
@@ -215,16 +220,21 @@ export default function AccountScreen() {
                     </>
                 )}
 
-                {/* Placeholder for Asset & Goals tabs */}
-                {(activeTab === 'asset' || activeTab === 'goals') && (
+                {/* Asset Tab — renders dedicated AssetOverview */}
+                {activeTab === 'asset' && (
+                    <AssetOverview />
+                )}
+
+                {/* Placeholder for Goals tab */}
+                {activeTab === 'goals' && (
                     <Box center p="xxl">
                         <Ionicons
-                            name={tabs.find(t => t.id === activeTab)?.icon as any}
+                            name="trophy-outline"
                             size={64}
                             color={theme.colors.border}
                         />
                         <Text color="tertiary" mt="md" center>
-                            {`No ${activeTab} items found.`}
+                            No goals found.
                         </Text>
                     </Box>
                 )}

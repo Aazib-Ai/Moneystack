@@ -72,6 +72,14 @@ export const lightTheme = {
         loanPrincipal: palette.loanPrincipal,
         loanWarning: palette.loanWarning,
         loanPayoff: palette.loanPayoff,
+
+        // Asset Feature
+        assetAccent: palette.assetPrimary,
+        assetAccentLight: palette.assetPrimaryLight,
+        assetGain: palette.assetGain,
+        assetLoss: palette.assetLoss,
+        assetLiquid: palette.assetLiquid,
+        assetPhysical: palette.assetPhysical,
     },
 
     spacing: {
@@ -177,6 +185,14 @@ export const darkTheme = {
         loanPrincipal: palette.loanPrincipal,
         loanWarning: palette.loanWarning,
         loanPayoff: palette.loanPayoff,
+
+        // Asset Feature
+        assetAccent: palette.assetPrimary,
+        assetAccentLight: palette.assetPrimaryLight,
+        assetGain: palette.assetGain,
+        assetLoss: palette.assetLoss,
+        assetLiquid: palette.assetLiquid,
+        assetPhysical: palette.assetPhysical,
     },
 
     spacing: {

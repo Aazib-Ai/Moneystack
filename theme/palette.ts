@@ -73,6 +73,14 @@ export const palette = {
     loanWarning: '#FFB74D',      // Amber for overdue/high-APR warnings
     loanPayoff: '#66BB6A',       // Green for payoff milestone celebrations
 
+    // Asset Feature Colors
+    assetPrimary: '#10B981',       // Emerald green for asset accents
+    assetPrimaryLight: '#ECFDF5',  // Light emerald for card backgrounds
+    assetGain: '#16A34A',          // Green for unrealized gains
+    assetLoss: '#DC2626',          // Red for unrealized losses
+    assetLiquid: '#3B82F6',        // Blue for liquid assets
+    assetPhysical: '#F59E0B',      // Amber for physical assets
+
     // UI Colors
     shadow: '#000000',
     linkBlue: '#0a7ea4',

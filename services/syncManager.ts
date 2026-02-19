@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { api } from '../convex/_generated/api';
 import { accountService } from './accountService';
+import { assetService } from './assetService';
 import { categoryService } from './categoryService';
 import { loanService } from './loanService';
 import { transactionService } from './transactionService';
@@ -153,6 +154,8 @@ export function useSyncManager() {
     const bulkSyncCategories = useMutation((api as any).categories?.bulkSyncCategories);
     const bulkSyncAccounts = useMutation((api as any).accounts?.bulkSync);
     const bulkSyncLoans = useMutation((api as any).loans?.bulkSyncLoans);
+    const bulkSyncAssets = useMutation((api as any).assets?.bulkSyncAssets);
+    const bulkSyncAssetValuations = useMutation((api as any).assets?.bulkSyncAssetValuations);
     const syncLoanPayment = useMutation((api as any).loans?.syncLoanPayment);
     const seedCategories = useMutation((api as any).categories?.seedCategories);
 
@@ -348,6 +351,83 @@ export function useSyncManager() {
                     });
 
                     await loanService.markPaymentAsSynced(payment.id, convexId as string);
+                }
+            }
+
+            // 2.1.1 Push Local Asset Changes
+            const pendingAssets = await assetService.getPendingSync();
+
+            if (pendingAssets.length > 0 && bulkSyncAssets) {
+                console.log(`SyncManager: Syncing ${pendingAssets.length} pending assets`);
+
+                const assetResults = await bulkSyncAssets({
+                    assets: pendingAssets.map((asset) => ({
+                        localId: asset.id,
+                        name: asset.name,
+                        category: asset.category,
+                        type: asset.type,
+                        currency: asset.currency,
+                        icon: asset.icon,
+                        liquidityLevel: asset.liquidityLevel,
+                        costBasis: asset.costBasis,
+                        currentValue: asset.currentValue,
+                        linkedAccountId: asset.linkedAccountId,
+                        linkedLoanId: asset.linkedLoanId,
+                        units: asset.units,
+                        averageCostPerUnit: asset.averageCostPerUnit,
+                        lastKnownPricePerUnit: asset.lastKnownPricePerUnit,
+                        purchaseDate: asset.purchaseDate,
+                        purchasePrice: asset.purchasePrice,
+                        depreciationMode: asset.depreciationMode,
+                        annualRate: asset.annualRate,
+                        salvageValue: asset.salvageValue,
+                        salvagePercentOfCost: asset.salvagePercentOfCost,
+                        maxYears: asset.maxYears,
+                        createdAt: asset.createdAt,
+                        updatedAt: asset.updatedAt,
+                        deletedAt: asset.deletedAt ?? undefined,
+                    })),
+                });
+
+                if (assetResults) {
+                    for (const result of assetResults) {
+                        await assetService.markAssetAsSynced(
+                            result.localId,
+                            result.convexId as string
+                        );
+                    }
+                    console.log(`Synced ${assetResults.length} assets`);
+                }
+            }
+
+            // 2.1.2 Push Local Asset Valuation Changes
+            const pendingValuations = await assetService.getPendingValuationSync();
+
+            if (pendingValuations.length > 0 && bulkSyncAssetValuations) {
+                console.log(`SyncManager: Syncing ${pendingValuations.length} pending asset valuations`);
+
+                const valuationResults = await bulkSyncAssetValuations({
+                    valuations: pendingValuations.map((val) => ({
+                        localId: val.id,
+                        assetLocalId: val.assetId,
+                        date: val.date,
+                        value: val.value,
+                        source: val.source,
+                        note: val.note,
+                        createdAt: val.createdAt,
+                        updatedAt: val.updatedAt,
+                        deletedAt: val.deletedAt ?? undefined,
+                    })),
+                });
+
+                if (valuationResults) {
+                    for (const result of valuationResults) {
+                        await assetService.markValuationAsSynced(
+                            result.localId,
+                            result.convexId as string
+                        );
+                    }
+                    console.log(`Synced ${valuationResults.length} asset valuations`);
                 }
             }
 

@@ -1,63 +1,48 @@
-# Loan Feature — Walkthrough
+# Asset & Net Worth System — Walkthrough
 
 ## What Was Built
 
-A comprehensive loan tracking system integrated into MoneyStack's "Loan" tab, with offline-first architecture matching the existing accounts/transactions pattern.
+A full Asset & Net Worth tracking system, integrated into the existing MoneyStack app. Follows the exact patterns of the Loan feature.
 
-## Architecture
+---
 
-```mermaid
-graph TD
-    A[Account Page - Loan Tab] --> B[LoanOverview]
-    B --> C[EmptyLoanState]
-    B --> D[LoanCard]
-    B --> E[AddLoanSheet]
-    B --> F[StrategyToggle]
-    B --> G[PayoffChart]
-    B --> H[LoanDetailSheet]
-    H --> I[AmortizationTable]
-    H --> J[WhatIfSimulator]
-    H --> K[PaymentLogSheet]
-    B --> L[useLoans Hook]
-    B --> M[useLoanCalculations Hook]
-    L --> N[LoanService]
-    M --> O[LoanCalculations Engine]
-    N --> P[SQLite - Local]
-    N --> Q[Convex - Cloud Sync]
-```
+## Files Created / Modified
 
-## Files Created/Modified
+### New Files (8)
 
-| File | Action | Purpose |
-|------|--------|---------|
-| [palette.ts](file:///e:/Importtant%20projects/Moneystack/theme/palette.ts) | Modified | 6 loan colors |
-| [tokens.ts](file:///e:/Importtant%20projects/Moneystack/theme/tokens.ts) | Modified | Semantic mapping (light + dark) |
-| [loan.ts](file:///e:/Importtant%20projects/Moneystack/types/loan.ts) | New | All interfaces |
-| [database.ts](file:///e:/Importtant%20projects/Moneystack/services/database.ts) | Modified | V6 migration (3 tables) |
-| [schema.ts](file:///e:/Importtant%20projects/Moneystack/convex/schema.ts) | Modified | `loans` + `loanPayments` tables |
-| [convex/loans.ts](file:///e:/Importtant%20projects/Moneystack/convex/loans.ts) | New | Mutations + queries |
-| [loanCalculations.ts](file:///e:/Importtant%20projects/Moneystack/services/loanCalculations.ts) | New | Pure calculation engine |
-| [loanService.ts](file:///e:/Importtant%20projects/Moneystack/services/loanService.ts) | New | CRUD, payments, sync |
-| [useLoans.ts](file:///e:/Importtant%20projects/Moneystack/hooks/useLoans.ts) | New | Local-first data hook |
-| [useLoanCalculations.ts](file:///e:/Importtant%20projects/Moneystack/hooks/useLoanCalculations.ts) | New | Memoized calculations hook |
-| [10 UI components](file:///e:/Importtant%20projects/Moneystack/components/loans) | New | Full loan UI |
-| [account.tsx](file:///e:/Importtant%20projects/Moneystack/app/(tabs)/account.tsx) | Modified | Loan tab routing |
-| [syncManager.ts](file:///e:/Importtant%20projects/Moneystack/services/syncManager.ts) | Modified | Push/pull loan sync |
+| File | Purpose |
+|------|---------|
+| [asset.ts](file:///e:/Importtant%20projects/Moneystack/types/asset.ts) | Types: [Asset](file:///e:/Importtant%20projects/Moneystack/types/asset.ts#47-93), [AssetValuation](file:///e:/Importtant%20projects/Moneystack/types/asset.ts#109-127), [NetWorthSummary](file:///e:/Importtant%20projects/Moneystack/types/asset.ts#131-141), input types, templates |
+| [assetService.ts](file:///e:/Importtant%20projects/Moneystack/services/assetService.ts) | Service: CRUD, valuations, net worth computation, sync support |
+| [useAssets.ts](file:///e:/Importtant%20projects/Moneystack/hooks/useAssets.ts) | React hook: state, DB init, sync listener, CRUD methods |
+| [EmptyAssetState.tsx](file:///e:/Importtant%20projects/Moneystack/components/assets/EmptyAssetState.tsx) | Empty state CTA when no assets exist |
+| [AssetCard.tsx](file:///e:/Importtant%20projects/Moneystack/components/assets/AssetCard.tsx) | Individual asset card with value, gain/loss, liquidity tag |
+| [AssetOverview.tsx](file:///e:/Importtant%20projects/Moneystack/components/assets/AssetOverview.tsx) | Main overview: summary card, liquidity filters, category breakdown, asset list |
+| [AddAssetSheet.tsx](file:///e:/Importtant%20projects/Moneystack/components/assets/AddAssetSheet.tsx) | 3-step add flow: template picker → dynamic fields → confirm |
+| [AssetDetailSheet.tsx](file:///e:/Importtant%20projects/Moneystack/components/assets/AssetDetailSheet.tsx) | Detail modal: hero, details, valuation history, delete |
 
-## Key Features
+### Modified Files (3)
 
-- **Frictionless entry** — 3 required fields, live EMI preview, optional details collapsed
-- **Amortization schedule** — Month-by-month breakdown with paid row highlighting
-- **Snowball / Avalanche** — Strategy toggle with target loan badges
-- **What-If Simulator** — Extra monthly, yearly, lump sum impact in real-time
-- **Payment logging** — Quick-amount buttons (1×, 1.5×, 2× EMI), extra payment toggle
-- **Offline-first** — Full SQLite + Convex cloud sync pipeline
+| File | Change |
+|------|--------|
+| [palette.ts](file:///e:/Importtant%20projects/Moneystack/theme/palette.ts) | Added 6 asset colors (emerald green accent family) |
+| [tokens.ts](file:///e:/Importtant%20projects/Moneystack/theme/tokens.ts) | Added asset semantic tokens to light + dark themes |
+| [database.ts](file:///e:/Importtant%20projects/Moneystack/services/database.ts) | Added migration V7 (assets + asset_valuations tables) |
+| [account.tsx](file:///e:/Importtant%20projects/Moneystack/app/(tabs)/account.tsx) | Wired AssetOverview into Asset tab, updated net worth to include assets |
+
+---
+
+## Key Design Decisions
+
+1. **Category breakdown** with color-coded progress bars (💧 Liquid = blue, 📈 Investment = emerald, 🏠 Physical = amber)
+2. **Liquidity filter pills** as first-class UI — tap to filter by liquid / semi-liquid / illiquid
+3. **Gain/loss coloring** — green for gains, red for losses, with percentage display
+4. **Template-based add flow** — 10 pre-defined templates (Cash, Bank, Stocks, Crypto, Property, Vehicle, Gold, etc.)
+5. **Inline valuation updates** — update asset value directly from the detail sheet without a new modal
 
 ## Verification
 
-Run the app and navigate to the **Loan** tab in the account screen to verify:
-1. Empty state appears with "Add Your First Loan" CTA
-2. Adding a loan shows live EMI preview
-3. Loan cards appear with progress bars and APR badges
-4. Tapping a card opens the full detail sheet
-5. Strategy toggle shows when 2+ loans exist
+- All theme colors use `theme.colors.*` (no hardcoded hex in components)
+- All components use `<Box>` and `<Text>` from `@/components/ui`
+- Shadow colors in inline styles
+- Net worth now reflects: `accounts balance + total asset values`

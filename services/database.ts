@@ -162,6 +162,7 @@ class DatabaseService {
         if (currentVersion < 4) this.migrateToV4();
         if (currentVersion < 5) this.migrateToV5();
         if (currentVersion < 6) this.migrateToV6();
+        if (currentVersion < 7) this.migrateToV7();
     }
 
     private migrateToV1(): void {
@@ -355,6 +356,74 @@ class DatabaseService {
 
         this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [6, Date.now()]);
         console.log('Migration V6 completed (loans, loan_payments, strategy_plans)');
+    }
+
+    private migrateToV7(): void {
+        // Create assets table
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS assets (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL CHECK(category IN ('liquid', 'investment', 'physical')),
+        type TEXT NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'PKR',
+        icon TEXT NOT NULL DEFAULT '📦',
+        liquidity_level TEXT NOT NULL DEFAULT 'liquid' CHECK(liquidity_level IN ('liquid', 'semi_liquid', 'illiquid')),
+        cost_basis REAL NOT NULL DEFAULT 0,
+        current_value REAL NOT NULL DEFAULT 0,
+        linked_account_id TEXT,
+        linked_loan_id TEXT,
+        units REAL,
+        average_cost_per_unit REAL,
+        last_known_price_per_unit REAL,
+        purchase_date INTEGER,
+        purchase_price REAL,
+        depreciation_mode TEXT DEFAULT 'none' CHECK(depreciation_mode IN ('none', 'rule_based')),
+        annual_rate REAL,
+        salvage_value REAL,
+        salvage_percent_of_cost REAL,
+        max_years INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_assets_sync_status ON assets(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_assets_convex_id ON assets(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_assets_deleted_at ON assets(deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_assets_category ON assets(category);
+      CREATE INDEX IF NOT EXISTS idx_assets_liquidity_level ON assets(liquidity_level);
+    `);
+
+        // Create asset_valuations table
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS asset_valuations (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        asset_id TEXT NOT NULL REFERENCES assets(id),
+        date INTEGER NOT NULL,
+        value REAL NOT NULL,
+        source TEXT NOT NULL DEFAULT 'manual' CHECK(source IN ('manual', 'derived', 'import')),
+        note TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_asset_valuations_asset_id ON asset_valuations(asset_id);
+      CREATE INDEX IF NOT EXISTS idx_asset_valuations_date ON asset_valuations(date DESC);
+      CREATE INDEX IF NOT EXISTS idx_asset_valuations_sync_status ON asset_valuations(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_asset_valuations_convex_id ON asset_valuations(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_asset_valuations_deleted_at ON asset_valuations(deleted_at);
+    `);
+
+        this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [7, Date.now()]);
+        console.log('Migration V7 completed (assets, asset_valuations)');
     }
 
     isReady(): boolean {

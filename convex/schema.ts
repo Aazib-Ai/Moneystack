@@ -137,4 +137,50 @@ export default defineSchema({
         .index("by_user", ["userId"])
         .index("by_loan", ["userId", "loanLocalId"])
         .index("by_local_id", ["userId", "localId"]),
+
+    assets: defineTable({
+        userId: v.id("users"),
+        localId: v.string(),
+        name: v.string(),
+        category: v.string(),
+        type: v.string(),
+        currency: v.string(),
+        icon: v.string(),
+        liquidityLevel: v.string(),
+        costBasis: v.number(),
+        currentValue: v.number(),
+        linkedAccountId: v.optional(v.string()),
+        linkedLoanId: v.optional(v.string()),
+        units: v.optional(v.number()),
+        averageCostPerUnit: v.optional(v.number()),
+        lastKnownPricePerUnit: v.optional(v.number()),
+        purchaseDate: v.optional(v.number()),
+        purchasePrice: v.optional(v.number()),
+        depreciationMode: v.optional(v.string()),
+        annualRate: v.optional(v.number()),
+        salvageValue: v.optional(v.number()),
+        salvagePercentOfCost: v.optional(v.number()),
+        maxYears: v.optional(v.number()),
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_local_id", ["userId", "localId"]),
+
+    assetValuations: defineTable({
+        userId: v.id("users"),
+        localId: v.string(),
+        assetLocalId: v.string(),
+        date: v.number(),
+        value: v.number(),
+        source: v.string(),
+        note: v.optional(v.string()),
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_asset", ["userId", "assetLocalId"])
+        .index("by_local_id", ["userId", "localId"]),
 });
