@@ -96,10 +96,9 @@ export const DeleteCategoryModal: React.FC<DeleteCategoryModalProps> = ({
 
                     {/* Content */}
                     {transactionCount === 0 ? (
-                        // Safe delete
                         <Box mb="lg">
                             <Text variant="body" color="textBody">
-                                Are you sure you want to delete "{category.name}"? This action cannot be undone.
+                                Are you sure you want to delete &quot;{category.name}&quot;? This action cannot be undone.
                             </Text>
                         </Box>
                     ) : (

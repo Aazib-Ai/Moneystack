@@ -214,7 +214,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                     {/* Microcopy */}
                     <Box px="md" mt="lg" mb="sm">
                         <Text variant="caption" color="tertiary">
-                            We'll calculate your EMI automatically.
+                            We&apos;ll calculate your EMI automatically.
                         </Text>
                     </Box>
 

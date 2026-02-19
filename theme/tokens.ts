@@ -80,6 +80,14 @@ export const lightTheme = {
         assetLoss: palette.assetLoss,
         assetLiquid: palette.assetLiquid,
         assetPhysical: palette.assetPhysical,
+
+        // Goal Feature
+        goalAccent: palette.goalPrimary,
+        goalAccentLight: palette.goalPrimaryLight,
+        goalAhead: palette.goalAhead,
+        goalOnTrack: palette.goalOnTrack,
+        goalBehind: palette.goalBehind,
+        goalCompleted: palette.goalCompleted,
     },
 
     spacing: {
@@ -193,6 +201,14 @@ export const darkTheme = {
         assetLoss: palette.assetLoss,
         assetLiquid: palette.assetLiquid,
         assetPhysical: palette.assetPhysical,
+
+        // Goal Feature
+        goalAccent: palette.goalPrimary,
+        goalAccentLight: palette.goalPrimaryLight,
+        goalAhead: palette.goalAhead,
+        goalOnTrack: palette.goalOnTrack,
+        goalBehind: palette.goalBehind,
+        goalCompleted: palette.goalCompleted,
     },
 
     spacing: {

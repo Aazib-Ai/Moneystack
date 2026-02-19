@@ -163,6 +163,7 @@ class DatabaseService {
         if (currentVersion < 5) this.migrateToV5();
         if (currentVersion < 6) this.migrateToV6();
         if (currentVersion < 7) this.migrateToV7();
+        if (currentVersion < 8) this.migrateToV8();
     }
 
     private migrateToV1(): void {
@@ -424,6 +425,62 @@ class DatabaseService {
 
         this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [7, Date.now()]);
         console.log('Migration V7 completed (assets, asset_valuations)');
+    }
+
+    private migrateToV8(): void {
+        // Create goals table
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS goals (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        type TEXT NOT NULL CHECK(type IN ('savings', 'debt')),
+        name TEXT NOT NULL,
+        target_amount REAL NOT NULL CHECK(target_amount > 0),
+        target_date INTEGER,
+        currency TEXT NOT NULL DEFAULT 'PKR',
+        funding_source_type TEXT NOT NULL CHECK(funding_source_type IN ('account', 'loan')),
+        funding_source_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'completed', 'archived', 'cancelled')),
+        icon TEXT NOT NULL DEFAULT '🎯',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_goals_sync_status ON goals(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_goals_convex_id ON goals(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_goals_deleted_at ON goals(deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_goals_type ON goals(type);
+      CREATE INDEX IF NOT EXISTS idx_goals_status ON goals(status);
+      CREATE INDEX IF NOT EXISTS idx_goals_funding_source ON goals(funding_source_id);
+    `);
+
+        // Create goal_allocations table (virtual envelopes)
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS goal_allocations (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        goal_id TEXT NOT NULL REFERENCES goals(id),
+        account_id TEXT NOT NULL REFERENCES accounts(id),
+        allocated_amount REAL NOT NULL DEFAULT 0 CHECK(allocated_amount >= 0),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_goal_allocations_goal_id ON goal_allocations(goal_id);
+      CREATE INDEX IF NOT EXISTS idx_goal_allocations_account_id ON goal_allocations(account_id);
+      CREATE INDEX IF NOT EXISTS idx_goal_allocations_sync_status ON goal_allocations(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_goal_allocations_convex_id ON goal_allocations(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_goal_allocations_deleted_at ON goal_allocations(deleted_at);
+    `);
+
+        this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [8, Date.now()]);
+        console.log('Migration V8 completed (goals, goal_allocations)');
     }
 
     isReady(): boolean {

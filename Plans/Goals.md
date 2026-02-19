@@ -303,13 +303,16 @@ To support virtual envelopes inside a single account:
   - `updatedAt: number`
 
 Rules:
-- For a given `accountId`, sum of `allocatedAmount` across all active goals **must not exceed** that account’s actual balance.
-- When account balance changes (due to transactions), allocations **do not change automatically**; they remain conceptual until user adjusts them.
-  - MVP: user manually edits allocations when they want to rebalance.
-  - Future: smart suggestions to rebalance allocations when balance changes significantly.
+- For a given `accountId`, track:
+  - `totalAllocated = sum(allocatedAmount across all active goals for this account)`.
+  - If `totalAllocated > currentAccountBalance`, the account enters an **Allocation Deficit** state.
+    - UI surfaces this gently and recommends rebalancing allocations.
+- When account balance changes (due to transactions), stored allocations remain as **intent**, but the **effective allocation** for each goal is recomputed at runtime.
+  - MVP effective allocation (per goal):
+    - `effectiveAllocatedForGoal = min(allocatedAmountForGoal, currentAccountBalanceForAccount)`.
 
 Funded amount for a Savings Goal:
-- `fundedAmount = min(targetAmount, allocatedAmountForGoal)` (since it is derived from allocation).
+- `fundedAmount = min(targetAmount, effectiveAllocatedForGoal)` (prevents “phantom” money when the account balance drops).
 
 ### 6.3 Debt Payoff View
 
@@ -320,7 +323,8 @@ Debt goals reuse the loan engine’s data:
   - Alternatively, track “extra principal paid relative to minimum schedule” for advanced metrics (future).
 
 For the Goal model, we simplify:
-- `fundedAmount` = `targetAmount - remainingBalance` where:
+- `fundedAmount` = `max(0, targetAmount - remainingBalance)` where:
+  - The `max(0, …)` floor prevents negative progress when interest, fees, or missed payments temporarily push `remainingBalance` above `targetAmount`.
   - `targetAmount` defaults to original principal for a “clear to zero” goal.
   - For custom debt goals (e.g., “Pay down ₨200,000 of this loan”), `targetAmount` can be smaller than principal.
 

@@ -112,7 +112,7 @@ export default function StrategyToggle({ loans, strategyPlan, onStrategyChange }
             {plan.targetLoan && (
                 <Box mt="md">
                     <Text variant="caption" weight="bold" color="tertiary" mb="sm">
-                        THIS MONTH'S PLAN
+                        THIS MONTH&apos;S PLAN
                     </Text>
                     {plan.monthlyPlan.map((item) => (
                         <Box

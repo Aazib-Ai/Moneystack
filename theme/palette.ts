@@ -81,6 +81,14 @@ export const palette = {
     assetLiquid: '#3B82F6',        // Blue for liquid assets
     assetPhysical: '#F59E0B',      // Amber for physical assets
 
+    // Goal Feature Colors
+    goalPrimary: '#8B5CF6',        // Purple for goal accents
+    goalPrimaryLight: '#EDE9FE',   // Light purple for goal card backgrounds
+    goalAhead: '#16A34A',          // Green for "Ahead" badge
+    goalOnTrack: '#3B82F6',        // Blue for "On Track" badge
+    goalBehind: '#F59E0B',         // Amber for "Behind" badge
+    goalCompleted: '#10B981',      // Emerald for completed goals
+
     // UI Colors
     shadow: '#000000',
     linkBlue: '#0a7ea4',

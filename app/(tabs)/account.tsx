@@ -1,4 +1,5 @@
 import { AssetOverview } from '@/components/assets';
+import { GoalOverview } from '@/components/goals';
 import LoanOverview from '@/components/loans/LoanOverview';
 import { AccountActionsSheet } from '@/components/transactions/AccountActionsSheet';
 import { CreateEditAccountSheet } from '@/components/transactions/CreateEditAccountSheet';
@@ -225,18 +226,9 @@ export default function AccountScreen() {
                     <AssetOverview />
                 )}
 
-                {/* Placeholder for Goals tab */}
+                {/* Goals Tab — renders dedicated GoalOverview */}
                 {activeTab === 'goals' && (
-                    <Box center p="xxl">
-                        <Ionicons
-                            name="trophy-outline"
-                            size={64}
-                            color={theme.colors.border}
-                        />
-                        <Text color="tertiary" mt="md" center>
-                            No goals found.
-                        </Text>
-                    </Box>
+                    <GoalOverview />
                 )}
 
                 <Box height={100} />

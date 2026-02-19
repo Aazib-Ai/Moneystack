@@ -182,7 +182,7 @@ export default function SignInScreen() {
                     </Box>
 
                     <Box row center mb="xxl">
-                        <Text color="textBody">Don't have an account? </Text>
+                        <Text color="textBody">Don&apos;t have an account? </Text>
                         <Link href="/(auth)/sign-up" asChild>
                             <TouchableOpacity>
                                 <Text color="secondary" weight="bold">Sign up</Text>
