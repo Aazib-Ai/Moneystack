@@ -9,13 +9,13 @@
 
 import { CategoryModal } from '@/components/categories/CategoryModal';
 import { Box, Input, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { NumericKeypad } from '@/components/ui/NumericKeypad';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { AccountWithBalance } from '@/types/account';
 import { Category } from '@/types/category';
 import { CreateTransactionInput, TransactionType } from '@/types/transaction';
-import { isEmoji } from '@/utils/icon';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
@@ -428,7 +428,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                     onPress={() => setAccountPickerVisible(true)}
                                     style={[styles.accountPill, { backgroundColor: theme.colors.background, borderColor: theme.colors.border }]}
                                 >
-                                    <Text style={{ fontSize: 16 }}>{selectedAccount?.icon || '🏦'}</Text>
+                                    <FluentEmoji emoji={selectedAccount?.icon || '🏦'} size={16} />
                                     <Text
                                         variant="caption"
                                         weight="bold"
@@ -464,29 +464,12 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                     >
                                         <Box center>
                                             {selectedCategory ? (
-                                                isEmoji(selectedCategory.icon) ? (
-                                                    <Text style={{
-                                                        fontSize: 32,
-                                                        lineHeight: 40,
-                                                        textAlign: 'center',
-                                                    }}>
-                                                        {selectedCategory.icon}
-                                                    </Text>
-                                                ) : (
-                                                    <Ionicons
-                                                        name={selectedCategory.icon as any}
-                                                        size={32}
-                                                        color={theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.textHeading}
-                                                    />
-                                                )
+                                                <FluentEmoji emoji={selectedCategory.icon} size={32} />
                                             ) : (
-                                                <Text style={{
-                                                    fontSize: 32,
-                                                    lineHeight: 40,
-                                                    textAlign: 'center',
-                                                }}>
-                                                    {type === 'expense' ? '💸' : '💰'}
-                                                </Text>
+                                                <FluentEmoji
+                                                    emoji={type === 'expense' ? '💸' : '💰'}
+                                                    size={32}
+                                                />
                                             )}
                                         </Box>
 
@@ -546,25 +529,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                             ]}
                                         >
                                             <Box style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-                                                {isEmoji(cat.icon) ? (
-                                                    <Text style={{
-                                                        fontSize: 18,
-                                                        includeFontPadding: false,
-                                                        lineHeight: 24,
-                                                        textAlignVertical: 'center',
-                                                        textAlign: 'center',
-                                                    }}>
-                                                        {cat.icon}
-                                                    </Text>
-                                                ) : (
-                                                    <Ionicons
-                                                        name={cat.icon as any}
-                                                        size={18}
-                                                        color={selectedCategory?.id === cat.id
-                                                            ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.textHeading)
-                                                            : theme.colors.textBody}
-                                                    />
-                                                )}
+                                                <FluentEmoji emoji={cat.icon} size={18} />
                                             </Box>
                                             <Text
                                                 variant="caption"

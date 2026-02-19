@@ -7,7 +7,7 @@
  * - Adjusting account balance
  */
 
-import { Box, Input, Text } from '@/components/ui';
+import { Box, FluentEmoji, Input, Text } from '@/components/ui';
 import { AccountWithBalance, CreateAccountInput, UpdateAccountInput } from '@/types/account';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -178,7 +178,7 @@ export const CreateEditAccountSheet: React.FC<CreateEditAccountSheetProps> = ({
                                 }
                             ]}
                         >
-                            <Text style={{ fontSize: 24 }}>{item}</Text>
+                            <FluentEmoji emoji={item} size={24} />
                         </TouchableOpacity>
                     ))}
                 </ScrollView>

@@ -7,7 +7,7 @@
  * - Delete Account
  */
 
-import { Box, Text } from '@/components/ui';
+import { Box, FluentEmoji, Text } from '@/components/ui';
 import { AccountWithBalance } from '@/types/account';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -78,7 +78,7 @@ export const AccountActionsSheet: React.FC<AccountActionsSheetProps> = ({
                     {/* Header */}
                     <Box center mb="xl">
                         <Box center style={[styles.iconContainer, { backgroundColor: theme.colors.background }]}>
-                            <Text style={{ fontSize: 32 }}>{account.icon}</Text>
+                            <FluentEmoji emoji={account.icon} size={32} />
                         </Box>
                         <Text variant="heading" weight="bold" mt="sm">
                             {account.name}

@@ -353,28 +353,30 @@ export const seedCategories = mutation({
 
         const now = Date.now();
         const defaults = [
-            // Income categories
+            // ── Income ──
             { name: "Salary", type: "income" as const, icon: "💰", color: "categoryGreen", budgetRule: "exclude" as const, sortOrder: 0 },
-            { name: "Freelance", type: "income" as const, icon: "💼", color: "categoryBlue", budgetRule: "exclude" as const, sortOrder: 1 },
-            { name: "Investment", type: "income" as const, icon: "📈", color: "categoryPurple", budgetRule: "exclude" as const, sortOrder: 2 },
+            { name: "Freelance", type: "income" as const, icon: "💻", color: "categoryBlue", budgetRule: "exclude" as const, sortOrder: 1 },
+            { name: "Investments", type: "income" as const, icon: "📈", color: "categoryPurple", budgetRule: "exclude" as const, sortOrder: 2 },
             { name: "Gift", type: "income" as const, icon: "🎁", color: "categoryPink", budgetRule: "exclude" as const, sortOrder: 3 },
 
-            // Expense categories - Needs
+            // ── Needs ──
             { name: "Rent", type: "expense" as const, icon: "🏠", color: "categoryDeepGreen", budgetRule: "need" as const, sortOrder: 10 },
             { name: "Groceries", type: "expense" as const, icon: "🛒", color: "categoryGreen", budgetRule: "need" as const, sortOrder: 11 },
             { name: "Utilities", type: "expense" as const, icon: "💡", color: "categoryOrange", budgetRule: "need" as const, sortOrder: 12 },
             { name: "Transport", type: "expense" as const, icon: "🚗", color: "categoryBlue", budgetRule: "need" as const, sortOrder: 13 },
             { name: "Healthcare", type: "expense" as const, icon: "🏥", color: "categoryPink", budgetRule: "need" as const, sortOrder: 14 },
 
-            // Expense categories - Wants
+            // ── Wants ──
             { name: "Dining Out", type: "expense" as const, icon: "🍔", color: "categoryOrange", budgetRule: "want" as const, sortOrder: 20 },
             { name: "Entertainment", type: "expense" as const, icon: "🎬", color: "categoryPurple", budgetRule: "want" as const, sortOrder: 21 },
             { name: "Shopping", type: "expense" as const, icon: "🛍️", color: "categoryPink", budgetRule: "want" as const, sortOrder: 22 },
             { name: "Travel", type: "expense" as const, icon: "✈️", color: "categoryBlue", budgetRule: "want" as const, sortOrder: 23 },
+            { name: "Coffee", type: "expense" as const, icon: "☕", color: "categoryOrange", budgetRule: "want" as const, sortOrder: 24 },
+            { name: "Fitness", type: "expense" as const, icon: "💪", color: "categoryGreen", budgetRule: "want" as const, sortOrder: 25 },
 
-            // Expense categories - Exclude
-            { name: "Taxes", type: "expense" as const, icon: "📋", color: "categoryGrey", budgetRule: "exclude" as const, sortOrder: 30 },
-            { name: "Savings", type: "expense" as const, icon: "🏦", color: "categoryDeepPurple", budgetRule: "exclude" as const, sortOrder: 31 },
+            // ── Savings / Exclude ──
+            { name: "Savings", type: "expense" as const, icon: "🏦", color: "categoryDeepPurple", budgetRule: "exclude" as const, sortOrder: 30 },
+            { name: "Taxes", type: "expense" as const, icon: "📋", color: "categoryGrey", budgetRule: "exclude" as const, sortOrder: 31 },
         ];
 
         for (const def of defaults) {

@@ -1,6 +1,6 @@
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { Category } from '@/types/category';
-import { isEmoji } from '@/utils/icon';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
@@ -148,19 +148,7 @@ export const CategoryPickerSheet: React.FC<CategoryPickerSheetProps> = ({
                                             }
                                         ]}
                                     >
-                                        {isEmoji(item.icon) ? (
-                                            <Text style={{
-                                                fontSize: 24,
-                                            }}>
-                                                {item.icon}
-                                            </Text>
-                                        ) : (
-                                            <Ionicons
-                                                name={item.icon as any}
-                                                size={24}
-                                                color={categoryColor}
-                                            />
-                                        )}
+                                        <FluentEmoji emoji={item.icon} size={24} />
 
                                         {isSelected && (
                                             <View style={[

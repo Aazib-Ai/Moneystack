@@ -7,13 +7,12 @@
  */
 
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { BudgetRule, Category } from '@/types/category';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
-
-import { isEmoji } from '../../utils/icon';
 
 interface CategoryCardProps {
     category: Category;
@@ -64,19 +63,8 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({
                             },
                         ]}
                     >
-                        {isEmoji(category.icon) ? (
-                            <Text style={{
-                                fontSize: 24,
-                                includeFontPadding: false,
-                                textAlignVertical: 'center',
-                                textAlign: 'center',
-                                lineHeight: 34, // Increased to provide more vertical space
-                            }}>
-                                {category.icon}
-                            </Text>
-                        ) : (
-                            <Ionicons name={category.icon as any} size={24} color={iconColor} />
-                        )}
+                        {/* FluentEmoji automatically falls back to native text for Ionicons names */}
+                        <FluentEmoji emoji={category.icon} size={24} />
                     </View>
                     <Text variant="subheading" weight="bold" color="textHeading">
                         {category.name}

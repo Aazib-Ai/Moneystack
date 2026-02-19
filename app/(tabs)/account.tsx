@@ -30,10 +30,25 @@ export default function AccountScreen() {
     const [createEditVisible, setCreateEditVisible] = useState(false);
     const [sheetMode, setSheetMode] = useState<'create' | 'edit' | 'adjust'>('create');
     const [selectedAccount, setSelectedAccount] = useState<AccountWithBalance | null>(null);
+    const [activeTab, setActiveTab] = useState<'accounts' | 'loan' | 'asset' | 'goals'>('accounts');
 
     const netWorth = useMemo(() => {
         return accounts.reduce((acc, curr) => acc + curr.balance, 0);
     }, [accounts]);
+
+    const tabs = [
+        { id: 'accounts', label: 'Accounts', icon: 'wallet-outline' },
+        { id: 'loan', label: 'Loan', icon: 'cash-outline' },
+        { id: 'asset', label: 'Asset', icon: 'trending-up-outline' },
+        { id: 'goals', label: 'Goals', icon: 'trophy-outline' },
+    ] as const;
+
+    const filteredAccounts = useMemo(() => {
+        if (activeTab === 'accounts') return accounts;
+        // Placeholder: currently all accounts are in 'accounts' category
+        // In the future, accounts might have a 'type' property
+        return [];
+    }, [accounts, activeTab]);
 
     const handleDelete = (account: AccountWithBalance) => {
         Alert.alert(
@@ -102,23 +117,73 @@ export default function AccountScreen() {
                     </Box>
                 </Box>
 
+                {/* Tabs Selection */}
+                <Box px="md" mt="sm" row style={styles.tabsContainer}>
+                    {tabs.map((tab) => {
+                        const isActive = activeTab === tab.id;
+                        return (
+                            <TouchableOpacity
+                                key={tab.id}
+                                onPress={() => setActiveTab(tab.id as any)}
+                                activeOpacity={0.7}
+                                style={[
+                                    styles.tabItem,
+                                    {
+                                        backgroundColor: isActive ? theme.colors.primary : theme.colors.surface,
+                                        borderColor: isActive ? theme.colors.primary : theme.colors.border,
+                                    }
+                                ]}
+                            >
+                                <Ionicons
+                                    name={tab.icon as any}
+                                    size={14}
+                                    color={isActive ? theme.colors.textOnActiveTab : theme.colors.tertiary}
+                                />
+                                <Text
+                                    variant="caption"
+                                    weight={isActive ? "bold" : "medium"}
+                                    ml="xs"
+                                    style={{
+                                        color: isActive ? theme.colors.textOnActiveTab : theme.colors.tertiary,
+                                        fontSize: 11 // Slightly smaller to ensure fit
+                                    }}
+                                >
+                                    {tab.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </Box>
+
                 {/* Accounts Header */}
                 <Box row justify="space-between" align="center" mt="xl" mb="md" px="md">
-                    <Text variant="heading" weight="bold">Accounts</Text>
-                    <TouchableOpacity onPress={openCreate}>
-                        <Ionicons name="add-circle" size={32} color={theme.colors.primary} />
-                    </TouchableOpacity>
+                    <Text variant="heading" weight="bold">
+                        {tabs.find(t => t.id === activeTab)?.label}
+                    </Text>
+                    {activeTab === 'accounts' && (
+                        <TouchableOpacity onPress={openCreate}>
+                            <Ionicons name="add-circle" size={32} color={theme.colors.primary} />
+                        </TouchableOpacity>
+                    )}
                 </Box>
 
                 {/* Account List */}
-                {accounts.length === 0 && !isLoading && (
+                {filteredAccounts.length === 0 && !isLoading && (
                     <Box center p="xxl">
-                        <Ionicons name="wallet-outline" size={64} color={theme.colors.border} />
-                        <Text color="tertiary" mt="md">No accounts found. Add one to get started!</Text>
+                        <Ionicons
+                            name={tabs.find(t => t.id === activeTab)?.icon as any}
+                            size={64}
+                            color={theme.colors.border}
+                        />
+                        <Text color="tertiary" mt="md" center>
+                            {activeTab === 'accounts'
+                                ? "No accounts found. Add one to get started!"
+                                : `No ${activeTab} items found.`}
+                        </Text>
                     </Box>
                 )}
 
-                {accounts.map((item) => (
+                {filteredAccounts.map((item) => (
                     <TouchableOpacity
                         key={item.id}
                         activeOpacity={0.7}
@@ -193,5 +258,18 @@ const styles = StyleSheet.create({
         width: 50,
         height: 50,
         borderRadius: 16, // Smoother than 25 (circle)
+    },
+    tabsContainer: {
+        gap: 6,
+    },
+    tabItem: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 4,
+        paddingVertical: 10,
+        borderRadius: 20,
+        borderWidth: 1,
     },
 });

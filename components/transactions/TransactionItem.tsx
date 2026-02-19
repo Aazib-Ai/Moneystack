@@ -1,11 +1,10 @@
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { Transaction } from '@/types/transaction';
 import { getCategoryStyle } from '@/utils/categoryIcons';
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { TouchableOpacity } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
-import { isEmoji } from '../../utils/icon';
 
 interface TransactionItemProps {
     transaction: Transaction;
@@ -55,23 +54,7 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
                             overflow: 'visible', // Ensure emojis aren't clipped
                         }}
                     >
-                        {isEmoji(catStyle.icon as string) ? (
-                            <Text style={{
-                                fontSize: 20,
-                                includeFontPadding: false,
-                                textAlignVertical: 'center',
-                                textAlign: 'center',
-                                lineHeight: 28,
-                            }}>
-                                {catStyle.icon}
-                            </Text>
-                        ) : (
-                            <Ionicons
-                                name={catStyle.icon as any}
-                                size={20}
-                                color={catStyle.color}
-                            />
-                        )}
+                        <FluentEmoji emoji={catStyle.icon as string} size={20} />
                     </Box>
 
                     {/* Minor 1px shift for vertical centering calibration */}

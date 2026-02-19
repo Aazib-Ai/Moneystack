@@ -1,4 +1,5 @@
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { CategoryBreakdown } from '@/hooks/useExpenseBreakdownData';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -25,7 +26,7 @@ export function InfoPanel({ category, currency = '$' }: InfoPanelProps) {
                 <Box row align="center" justify="space-between" mb="lg">
                     <Box row align="center" gap="md">
                         <Box center style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: category.color + '20' }}>
-                            <Text style={{ fontSize: 24 }}>{category.icon}</Text>
+                            <FluentEmoji emoji={category.icon} size={24} />
                         </Box>
                         <Box>
                             <Text variant="heading" weight="bold" color="textHeading">{category.name}</Text>

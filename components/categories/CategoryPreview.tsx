@@ -1,10 +1,9 @@
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { CategoryType } from '@/types/category';
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
-import { isEmoji } from '../../utils/icon';
 
 interface CategoryPreviewProps {
     name: string;
@@ -51,20 +50,7 @@ export const CategoryPreview: React.FC<CategoryPreviewProps> = ({
                         },
                     ]}
                 >
-                    {/* Check if icon is an emoji or ionicon name */}
-                    {isEmoji(icon) ? (
-                        <Text style={{
-                            fontSize: 28,
-                            includeFontPadding: false,
-                            textAlignVertical: 'center',
-                            textAlign: 'center',
-                            lineHeight: 36,
-                        }}>
-                            {icon}
-                        </Text>
-                    ) : (
-                        <Ionicons name={icon as any} size={28} color={iconColor} />
-                    )}
+                    <FluentEmoji emoji={icon} size={28} />
                 </View>
                 <Box style={{ flex: 1 }}>
                     <Text variant="subheading" weight="bold" color="textHeading" numberOfLines={1}>

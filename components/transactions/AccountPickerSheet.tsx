@@ -4,7 +4,7 @@
  * Bottom sheet for picking an account or creating a new one inline.
  */
 
-import { Box, Text } from '@/components/ui';
+import { Box, FluentEmoji, Text } from '@/components/ui';
 import { AccountWithBalance } from '@/types/account';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -102,7 +102,7 @@ export const AccountPickerSheet: React.FC<AccountPickerSheetProps> = ({
                             >
                                 <Box row align="center">
                                     <Box center style={[styles.iconBox, { backgroundColor: theme.colors.background }]}>
-                                        <Text style={{ fontSize: 20 }}>{item.icon || '🏦'}</Text>
+                                        <FluentEmoji emoji={item.icon || '🏦'} size={20} />
                                     </Box>
                                     <Box ml="md" flex={1}>
                                         <Text weight="semibold" color="textHeading">{item.name}</Text>

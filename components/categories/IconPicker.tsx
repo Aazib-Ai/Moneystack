@@ -5,6 +5,7 @@
  */
 
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
@@ -64,12 +65,7 @@ export const IconPicker: React.FC<IconPickerProps> = ({ selectedIcon, onSelectIc
                                         ]}
                                         onPress={() => onSelectIcon(icon)}
                                     >
-                                        <Text style={{
-                                            fontSize: 26,
-                                            textAlign: 'center',
-                                        }}>
-                                            {icon}
-                                        </Text>
+                                        <FluentEmoji emoji={icon} size={26} />
                                     </Pressable>
                                 );
                             })}
