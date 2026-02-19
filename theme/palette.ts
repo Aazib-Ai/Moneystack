@@ -65,6 +65,14 @@ export const palette = {
     categoryBrownLight: '#EFEBE9',
     otherCategory: '#9E9E9E', // Added for expense breakdown
 
+    // Loan Feature Colors
+    loanPrimary: '#5B8DEF',      // Calm blue for loan badges/accents
+    loanPrimaryLight: '#E8F0FE', // Light blue for loan card backgrounds
+    loanInterest: '#FF6B6B',     // Red-ish for interest portions in charts
+    loanPrincipal: '#4CAF50',    // Green for principal portions in charts
+    loanWarning: '#FFB74D',      // Amber for overdue/high-APR warnings
+    loanPayoff: '#66BB6A',       // Green for payoff milestone celebrations
+
     // UI Colors
     shadow: '#000000',
     linkBlue: '#0a7ea4',

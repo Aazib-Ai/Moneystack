@@ -1,4 +1,4 @@
-﻿# Loan System Plan (Moneystack)
+# Loan System Plan (Moneystack)
 
 ## Product Goal
 Build a fully managed loan tracker that makes debt easy to understand, effortless to keep updated, and motivating to pay off faster. The system should:
@@ -35,9 +35,10 @@ Build a fully managed loan tracker that makes debt easy to understand, effortles
 ### Loan
 - Name (e.g., “Car Loan”, “Student Loan”)
 - Principal (starting balance)
-- Interest rate (APR) + compounding convention
+- Interest configuration (not a single value)
 - Term (months/years)
 - Start date
+- First due date (optional, used to model stub/odd-day first period)
 - Payment frequency (monthly default)
 - EMI (derived) OR payment amount if the user chooses “I already know my payment”
 - Loan type (optional): personal, mortgage, credit card, BNPL, etc.
@@ -47,6 +48,21 @@ Build a fully managed loan tracker that makes debt easy to understand, effortles
 - Interest method:
   - Amortizing (standard EMI)
   - Revolving (credit card-like, optional later phase)
+
+### Interest Configuration
+- Accrual basis:
+  - Monthly (nominal APR/12) for simple projections
+  - Daily accrual for statement-accurate modeling
+- Day-count convention (for daily accrual):
+  - Actual/365 (common)
+  - Actual/360 (common)
+  - 30/360 (common)
+- Rate schedule (time-based, immutable history):
+  - { effective_date, annual_rate }
+  - Supports variable rate and refinance without rewriting prior periods
+- Rounding rules (configurable by lender region):
+  - Interest rounding per day vs per period
+  - Currency precision
 
 ### Payment
 - Date
@@ -64,15 +80,30 @@ Build a fully managed loan tracker that makes debt easy to understand, effortles
 ### EMI Calculation (Amortizing Loan)
 - Input minimum: Principal, Rate (APR), Term
 - Derived:
-  - Monthly rate = APR / 12 (configurable for edge cases)
-  - EMI = P * r * (1+r)^n / ((1+r)^n - 1)
+  - Monthly rate = APR / 12 (projection mode)
+  - EMI = P * r * (1+r)^n / ((1+r)^n - 1) (projection mode)
   - Total paid, total interest, payoff date
 - Edge handling:
   - 0% APR: EMI = principal / months
   - Rounding: show currency-rounded EMI but keep internal precision stable
 
+### Bank-Accurate Engine (Daily Accrual + Stub Period)
+- Schedule is built from dated periods, not “month index” assumptions.
+- Each period is defined by event dates:
+  - Origination date → first due date (stub/odd-day first period)
+  - Due date → next due date
+  - Rate change effective dates split periods into sub-periods
+- Interest is accrued using the configured day-count convention:
+  - interest = balance * annual_rate * (days_in_subperiod / day_count_base)
+- Payment allocation uses “interest-first then principal” unless lender rules specify otherwise.
+- EMI for daily accrual mode is solved, not formula-only:
+  - Given payment dates and rate schedule, find the periodic payment that amortizes the balance to ~0 by the final scheduled date
+  - Support lender behaviors:
+    - Keep EMI constant and adjust final payment
+    - Adjust first payment due to stub interest, then keep EMI constant
+
 ### Amortization Schedule
-- Generate month-by-month breakdown:
+- Generate period-by-period breakdown (monthly by default, date-based):
   - Beginning balance
   - Interest accrued
   - Principal paid
@@ -89,6 +120,14 @@ Build a fully managed loan tracker that makes debt easy to understand, effortles
   - New payoff date
   - Total interest saved
   - Total time saved
+
+### Rate Changes and Refinance (No Retroactive Rewrites)
+- Past periods are immutable once paid/recorded.
+- A rate change adds a new rate schedule entry with an effective date.
+- The schedule is recomputed forward from the effective date only.
+- Refinance is modeled as either:
+  - A new loan that pays off the old one (recommended for clean history)
+  - A “loan terms change” event that creates a new segment starting on a date
 
 ## Feature Set (Phased, but designed as one coherent system)
 ### Phase 1: Best-in-class MVP
@@ -139,9 +178,12 @@ Goal: add a loan in under 30 seconds.
 
 **Step 2: Optional details (collapsed by default)**
 - Start date (defaults to today)
-- Due day (defaults to a reasonable day based on start date)
+- First due date / due day (helps match real statements with stub periods)
 - Lender/name
 - Fees and penalties (advanced)
+- Calculation mode:
+  - Standard (fast projections)
+  - Bank-accurate (daily accrual + day-count convention)
 - “I already know my monthly payment” (switch):
   - If enabled, user enters payment amount and term becomes derived/estimated
 
@@ -271,9 +313,11 @@ Goal: timely, minimal, and useful.
 ## Critical Edge Cases (Must Handle Gracefully)
 - Zero interest loans
 - Very high APR + small terms
-- Changing interest rates (future phase; design for it now)
+- Stub/odd-day first period (origination not exactly one month before first due date)
+- Daily accrual loans (Actual/365, Actual/360, 30/360)
+- Changing interest rates (rate schedule, not a single field)
 - Extra payments that exceed remaining balance
-- Rounding drift across months
+- Interest rounding differences vs projections
 - Missed/partial payments
 - Different payment frequencies (monthly default, quarterly optional later)
 - Multiple currencies (if app supports it; otherwise lock to one)
@@ -285,7 +329,7 @@ Goal: timely, minimal, and useful.
   - “Snowball vs Avalanche”
   - “Principal vs Interest”
 - Always show:
-  - Assumptions (compounding, payment frequency, rounding)
+  - Assumptions (calculation mode, day-count convention, payment dates, rounding)
   - Last updated timestamp (based on last payment entry)
 
 ## Accessibility + UX Quality Bar

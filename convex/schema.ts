@@ -87,4 +87,54 @@ export default defineSchema({
         .index("by_user", ["userId"])
         .index("by_user_date", ["userId", "date"])
         .index("by_local_id", ["userId", "localId"]),
+
+    loans: defineTable({
+        // User reference
+        userId: v.id("users"),
+        localId: v.string(),
+
+        // Loan data
+        name: v.string(),
+        principal: v.number(),
+        interestRate: v.number(),
+        termMonths: v.number(),
+        startDate: v.number(),
+        emi: v.number(),
+        loanType: v.optional(v.string()),
+        lender: v.optional(v.string()),
+        dueDay: v.optional(v.number()),
+        icon: v.optional(v.string()),
+        notes: v.optional(v.string()),
+
+        // Timestamps
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_local_id", ["userId", "localId"]),
+
+    loanPayments: defineTable({
+        // User reference
+        userId: v.id("users"),
+        localId: v.string(),
+
+        // Payment data
+        loanLocalId: v.string(),
+        amount: v.number(),
+        date: v.number(),
+        principalPortion: v.optional(v.number()),
+        interestPortion: v.optional(v.number()),
+        feePortion: v.optional(v.number()),
+        isExtra: v.optional(v.boolean()),
+        note: v.optional(v.string()),
+
+        // Timestamps
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_loan", ["userId", "loanLocalId"])
+        .index("by_local_id", ["userId", "localId"]),
 });

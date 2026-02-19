@@ -161,6 +161,7 @@ class DatabaseService {
         if (currentVersion < 3) this.migrateToV3();
         if (currentVersion < 4) this.migrateToV4();
         if (currentVersion < 5) this.migrateToV5();
+        if (currentVersion < 6) this.migrateToV6();
     }
 
     private migrateToV1(): void {
@@ -281,6 +282,79 @@ class DatabaseService {
 
         this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [5, Date.now()]);
         console.log('Migration V5 completed');
+    }
+
+    private migrateToV6(): void {
+        // Create loans table
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS loans (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        name TEXT NOT NULL DEFAULT 'Loan',
+        principal REAL NOT NULL CHECK(principal > 0),
+        interest_rate REAL NOT NULL CHECK(interest_rate >= 0),
+        term_months INTEGER NOT NULL CHECK(term_months > 0),
+        start_date INTEGER NOT NULL,
+        emi REAL NOT NULL,
+        loan_type TEXT NOT NULL DEFAULT 'personal',
+        lender TEXT,
+        due_day INTEGER DEFAULT 1,
+        payment_frequency TEXT NOT NULL DEFAULT 'monthly',
+        interest_method TEXT NOT NULL DEFAULT 'amortizing',
+        notes TEXT,
+        icon TEXT NOT NULL DEFAULT '💰',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_loans_sync_status ON loans(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_loans_convex_id ON loans(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_loans_deleted_at ON loans(deleted_at);
+    `);
+
+        // Create loan_payments table
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS loan_payments (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        loan_id TEXT NOT NULL REFERENCES loans(id),
+        amount REAL NOT NULL CHECK(amount > 0),
+        date INTEGER NOT NULL,
+        principal_portion REAL,
+        interest_portion REAL,
+        fee_portion REAL,
+        is_extra INTEGER NOT NULL DEFAULT 0,
+        note TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_loan_payments_loan_id ON loan_payments(loan_id);
+      CREATE INDEX IF NOT EXISTS idx_loan_payments_date ON loan_payments(date DESC);
+      CREATE INDEX IF NOT EXISTS idx_loan_payments_sync_status ON loan_payments(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_loan_payments_convex_id ON loan_payments(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_loan_payments_deleted_at ON loan_payments(deleted_at);
+    `);
+
+        // Create strategy_plans table (single record per user)
+        this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS strategy_plans (
+        id TEXT PRIMARY KEY,
+        strategy_mode TEXT NOT NULL DEFAULT 'avalanche' CHECK(strategy_mode IN ('snowball', 'avalanche')),
+        extra_monthly REAL NOT NULL DEFAULT 0,
+        extra_yearly REAL NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+
+        this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [6, Date.now()]);
+        console.log('Migration V6 completed (loans, loan_payments, strategy_plans)');
     }
 
     isReady(): boolean {

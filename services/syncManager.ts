@@ -13,6 +13,7 @@ import { AppState, AppStateStatus } from 'react-native';
 import { api } from '../convex/_generated/api';
 import { accountService } from './accountService';
 import { categoryService } from './categoryService';
+import { loanService } from './loanService';
 import { transactionService } from './transactionService';
 
 class SyncManager {
@@ -151,6 +152,8 @@ export function useSyncManager() {
     const bulkSync = useMutation((api as any).transactions?.bulkSync);
     const bulkSyncCategories = useMutation((api as any).categories?.bulkSyncCategories);
     const bulkSyncAccounts = useMutation((api as any).accounts?.bulkSync);
+    const bulkSyncLoans = useMutation((api as any).loans?.bulkSyncLoans);
+    const syncLoanPayment = useMutation((api as any).loans?.syncLoanPayment);
     const seedCategories = useMutation((api as any).categories?.seedCategories);
 
     /**
@@ -283,6 +286,120 @@ export function useSyncManager() {
                 }));
 
                 await accountService.syncWithRemote(mappedAccounts as any);
+            }
+
+            // 2.2 Push Local Loan Changes
+            const pendingLoans = await loanService.getPendingSync();
+
+            if (pendingLoans.length > 0 && bulkSyncLoans) {
+                console.log(`SyncManager: Syncing ${pendingLoans.length} pending loans`);
+
+                const loanResults = await bulkSyncLoans({
+                    loans: pendingLoans.map((loan: any) => ({
+                        localId: loan.id,
+                        name: loan.name,
+                        principal: loan.principal,
+                        interestRate: loan.interestRate,
+                        termMonths: loan.termMonths,
+                        startDate: loan.startDate,
+                        emi: loan.emi,
+                        loanType: loan.loanType,
+                        lender: loan.lender,
+                        dueDay: loan.dueDay,
+                        icon: loan.icon,
+                        notes: loan.notes,
+                        createdAt: loan.createdAt,
+                        updatedAt: loan.updatedAt,
+                        deletedAt: loan.deletedAt ?? undefined,
+                    })),
+                });
+
+                if (loanResults) {
+                    for (const result of loanResults) {
+                        await loanService.markLoanAsSynced(
+                            result.localId,
+                            result.convexId as string
+                        );
+                    }
+                    console.log(`Synced ${loanResults.length} loans`);
+                }
+            }
+
+            // 2.2.1 Push Local Loan Payment Changes
+            const pendingLoanPayments = await loanService.getPendingPaymentSync();
+
+            if (pendingLoanPayments.length > 0 && syncLoanPayment) {
+                console.log(`SyncManager: Syncing ${pendingLoanPayments.length} pending loan payments`);
+
+                for (const payment of pendingLoanPayments) {
+                    const convexId = await syncLoanPayment({
+                        localId: payment.id,
+                        loanLocalId: payment.loanId,
+                        amount: payment.amount,
+                        date: payment.date,
+                        principalPortion: payment.principalPortion,
+                        interestPortion: payment.interestPortion,
+                        feePortion: payment.feePortion,
+                        isExtra: payment.isExtra,
+                        note: payment.note,
+                        createdAt: payment.createdAt,
+                        updatedAt: payment.updatedAt,
+                        deletedAt: payment.deletedAt ?? undefined,
+                    });
+
+                    await loanService.markPaymentAsSynced(payment.id, convexId as string);
+                }
+            }
+
+            // 2.3 Pull Remote Loans
+            console.log('SyncManager: Pulling latest loans from Convex...');
+            const remoteLoans = await convex.query((api as any).loans?.getLoans, {});
+
+            if (remoteLoans) {
+                const mappedLoans = remoteLoans.map((doc: any) => ({
+                    id: doc.localId,
+                    convexId: doc._id,
+                    name: doc.name,
+                    principal: doc.principal,
+                    interestRate: doc.interestRate,
+                    termMonths: doc.termMonths,
+                    startDate: doc.startDate,
+                    emi: doc.emi,
+                    loanType: doc.loanType,
+                    lender: doc.lender,
+                    dueDay: doc.dueDay,
+                    icon: doc.icon,
+                    createdAt: doc.createdAt,
+                    updatedAt: doc.updatedAt,
+                    syncStatus: 'synced',
+                }));
+
+                await loanService.syncWithRemote(mappedLoans as any);
+            }
+
+            // 2.4 Pull Remote Loan Payments
+            console.log('SyncManager: Pulling latest loan payments from Convex...');
+            const remoteLoanPayments = await convex.query((api as any).loans?.getLoanPayments, {});
+
+            if (remoteLoanPayments) {
+                const mappedPayments = remoteLoanPayments.map((doc: any) => ({
+                    id: doc.localId,
+                    convexId: doc._id,
+                    loanId: doc.loanLocalId,
+                    amount: doc.amount,
+                    date: doc.date,
+                    principalPortion: doc.principalPortion,
+                    interestPortion: doc.interestPortion,
+                    feePortion: doc.feePortion,
+                    isExtra: doc.isExtra,
+                    note: doc.note,
+                    createdAt: doc.createdAt,
+                    updatedAt: doc.updatedAt,
+                    deletedAt: doc.deletedAt,
+                    syncStatus: 'synced',
+                }));
+
+                await loanService.syncPaymentsWithRemote(mappedPayments as any);
             }
 
             // 3. Seed Categories on First Sync (for new users)

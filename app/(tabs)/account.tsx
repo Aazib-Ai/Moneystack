@@ -1,3 +1,4 @@
+import LoanOverview from '@/components/loans/LoanOverview';
 import { AccountActionsSheet } from '@/components/transactions/AccountActionsSheet';
 import { CreateEditAccountSheet } from '@/components/transactions/CreateEditAccountSheet';
 import { Box, Text } from '@/components/ui';
@@ -155,20 +156,67 @@ export default function AccountScreen() {
                     })}
                 </Box>
 
-                {/* Accounts Header */}
-                <Box row justify="space-between" align="center" mt="xl" mb="md" px="md">
-                    <Text variant="heading" weight="bold">
-                        {tabs.find(t => t.id === activeTab)?.label}
-                    </Text>
-                    {activeTab === 'accounts' && (
-                        <TouchableOpacity onPress={openCreate}>
-                            <Ionicons name="add-circle" size={32} color={theme.colors.primary} />
-                        </TouchableOpacity>
-                    )}
-                </Box>
+                {/* Loan Tab — renders dedicated LoanOverview */}
+                {activeTab === 'loan' && (
+                    <LoanOverview />
+                )}
 
-                {/* Account List */}
-                {filteredAccounts.length === 0 && !isLoading && (
+                {/* Accounts Tab Content */}
+                {activeTab === 'accounts' && (
+                    <>
+                        {/* Accounts Header */}
+                        <Box row justify="space-between" align="center" mt="xl" mb="md" px="md">
+                            <Text variant="heading" weight="bold">
+                                Accounts
+                            </Text>
+                            <TouchableOpacity onPress={openCreate}>
+                                <Ionicons name="add-circle" size={32} color={theme.colors.primary} />
+                            </TouchableOpacity>
+                        </Box>
+
+                        {/* Account List */}
+                        {filteredAccounts.length === 0 && !isLoading && (
+                            <Box center p="xxl">
+                                <Ionicons name="wallet-outline" size={64} color={theme.colors.border} />
+                                <Text color="tertiary" mt="md" center>
+                                    No accounts found. Add one to get started!
+                                </Text>
+                            </Box>
+                        )}
+
+                        {filteredAccounts.map((item) => (
+                            <TouchableOpacity
+                                key={item.id}
+                                activeOpacity={0.7}
+                                onPress={() => handleAccountPress(item)}
+                            >
+                                <Box
+                                    row
+                                    align="center"
+                                    p="lg"
+                                    mb="sm"
+                                    mx="md"
+                                    bg="surface"
+                                    style={{ borderRadius: theme.radii.card }}
+                                >
+                                    <Box center style={[styles.iconBox, { backgroundColor: theme.colors.background }]}>
+                                        <Text style={{ fontSize: 24 }}>{item.icon || '🏦'}</Text>
+                                    </Box>
+                                    <Box flex={1} ml="md">
+                                        <Text variant="subheading" weight="bold" color="textHeading">{item.name}</Text>
+                                        <Text variant="caption" color="tertiary">
+                                            PKR {item.balance.toLocaleString()}
+                                        </Text>
+                                    </Box>
+                                    <Ionicons name="ellipsis-horizontal-circle" size={24} color={theme.colors.primary} />
+                                </Box>
+                            </TouchableOpacity>
+                        ))}
+                    </>
+                )}
+
+                {/* Placeholder for Asset & Goals tabs */}
+                {(activeTab === 'asset' || activeTab === 'goals') && (
                     <Box center p="xxl">
                         <Ionicons
                             name={tabs.find(t => t.id === activeTab)?.icon as any}
@@ -176,41 +224,11 @@ export default function AccountScreen() {
                             color={theme.colors.border}
                         />
                         <Text color="tertiary" mt="md" center>
-                            {activeTab === 'accounts'
-                                ? "No accounts found. Add one to get started!"
-                                : `No ${activeTab} items found.`}
+                            {`No ${activeTab} items found.`}
                         </Text>
                     </Box>
                 )}
 
-                {filteredAccounts.map((item) => (
-                    <TouchableOpacity
-                        key={item.id}
-                        activeOpacity={0.7}
-                        onPress={() => handleAccountPress(item)}
-                    >
-                        <Box
-                            row
-                            align="center"
-                            p="lg"
-                            mb="sm"
-                            mx="md"
-                            bg="surface"
-                            style={{ borderRadius: theme.radii.card }}
-                        >
-                            <Box center style={[styles.iconBox, { backgroundColor: theme.colors.background }]}>
-                                <Text style={{ fontSize: 24 }}>{item.icon || '🏦'}</Text>
-                            </Box>
-                            <Box flex={1} ml="md">
-                                <Text variant="subheading" weight="bold" color="textHeading">{item.name}</Text>
-                                <Text variant="caption" color="tertiary">
-                                    PKR {item.balance.toLocaleString()}
-                                </Text>
-                            </Box>
-                            <Ionicons name="ellipsis-horizontal-circle" size={24} color={theme.colors.primary} />
-                        </Box>
-                    </TouchableOpacity>
-                ))}
                 <Box height={100} />
             </ScrollView>
 

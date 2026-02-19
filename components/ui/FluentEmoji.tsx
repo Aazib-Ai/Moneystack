@@ -1,7 +1,7 @@
 /**
- * FluentEmoji Component — 3D Only
+ * FluentEmoji Component
  *
- * Renders Microsoft Fluent Emojis as 3D PNG images via jsDelivr CDN.
+ * Renders Microsoft Fluent Emojis as 3D or Flat PNG images via jsDelivr CDN.
  * expo-image handles memory+disk caching so repeat renders are instant.
  * Falls back to native <Text> if the emoji isn't in the slug map or fails to load.
  *
@@ -11,18 +11,22 @@
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
-import { getFluentEmojiUrl } from '../../utils/fluentEmoji';
+import { useEmojiStyle } from '../../hooks/useEmojiStyle';
+import { EmojiStyle, getFluentEmojiUrl } from '../../utils/fluentEmoji';
 
 interface FluentEmojiProps {
     emoji: string;
     size: number;
+    emojiStyle?: EmojiStyle;
     style?: object;
 }
 
-export const FluentEmoji: React.FC<FluentEmojiProps> = ({ emoji, size, style }) => {
+export const FluentEmoji: React.FC<FluentEmojiProps> = ({ emoji, size, emojiStyle: propStyle, style }) => {
+    const { emojiStyle: globalStyle } = useEmojiStyle();
     const [imageFailed, setImageFailed] = useState(false);
 
-    const url = getFluentEmojiUrl(emoji, '3D');
+    const activeStyle = propStyle || globalStyle;
+    const url = getFluentEmojiUrl(emoji, activeStyle);
 
     // No mapping or image failed → native text
     if (!url || imageFailed) {

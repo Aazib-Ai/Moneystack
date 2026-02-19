@@ -64,6 +64,14 @@ export const lightTheme = {
         categoryAmber: palette.categoryAmber,
         categoryBrown: palette.categoryBrown,
         categoryOther: palette.otherCategory,
+
+        // Loan Feature
+        loanAccent: palette.loanPrimary,
+        loanAccentLight: palette.loanPrimaryLight,
+        loanInterest: palette.loanInterest,
+        loanPrincipal: palette.loanPrincipal,
+        loanWarning: palette.loanWarning,
+        loanPayoff: palette.loanPayoff,
     },
 
     spacing: {
@@ -161,6 +169,14 @@ export const darkTheme = {
         categoryAmber: palette.categoryAmber,
         categoryBrown: palette.categoryBrown,
         categoryOther: palette.otherCategory,
+
+        // Loan Feature
+        loanAccent: palette.loanPrimary,
+        loanAccentLight: palette.loanPrimaryLight,
+        loanInterest: palette.loanInterest,
+        loanPrincipal: palette.loanPrincipal,
+        loanWarning: palette.loanWarning,
+        loanPayoff: palette.loanPayoff,
     },
 
     spacing: {

@@ -43,7 +43,7 @@ const StyleOption: React.FC<StyleOptionProps> = ({ label, styleKey, isActive, on
             <Box row gap="xs" mb="sm" justify="center">
                 {PREVIEW_EMOJIS.map((emoji) => (
                     <View key={emoji} style={styles.previewEmoji}>
-                        <FluentEmoji emoji={emoji} size={28} />
+                        <FluentEmoji emoji={emoji} size={28} emojiStyle={styleKey} />
                     </View>
                 ))}
             </Box>
