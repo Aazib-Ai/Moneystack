@@ -63,6 +63,7 @@ export const palette = {
     categoryAmberLight: '#FFF8E1',
     categoryBrown: '#795548',
     categoryBrownLight: '#EFEBE9',
+    otherCategory: '#9E9E9E', // Added for expense breakdown
 
     // UI Colors
     shadow: '#000000',

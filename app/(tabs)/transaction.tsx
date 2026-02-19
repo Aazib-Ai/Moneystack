@@ -9,6 +9,7 @@ import { TransactionList } from '@/components/transactions';
 import { Box, IconSymbol, Text } from '@/components/ui';
 import { useInfiniteTransactions } from '@/hooks/useInfiniteTransactions';
 import { TransactionType } from '@/types/transaction';
+import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +24,7 @@ const FILTER_OPTIONS: { label: string; value: TransactionType | 'all' }[] = [
 export default function TransactionPage() {
     const { theme } = useUnistyles();
     const insets = useSafeAreaInsets();
+    const params = useLocalSearchParams<{ categoryId?: string }>();
     const [activeTab, setActiveTab] = useState<TransactionType | 'all'>('all');
     const [searchText, setSearchText] = useState('');
 
@@ -37,6 +39,7 @@ export default function TransactionPage() {
     } = useInfiniteTransactions({
         type: activeTab === 'all' ? undefined : activeTab,
         searchQuery: searchText || undefined,
+        categoryId: params.categoryId,
     });
 
     const handleSearchChange = (text: string) => {

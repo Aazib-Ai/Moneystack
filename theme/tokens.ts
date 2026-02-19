@@ -63,6 +63,7 @@ export const lightTheme = {
         categoryTeal: palette.categoryTeal,
         categoryAmber: palette.categoryAmber,
         categoryBrown: palette.categoryBrown,
+        categoryOther: palette.otherCategory,
     },
 
     spacing: {
@@ -159,6 +160,7 @@ export const darkTheme = {
         categoryTeal: palette.categoryTeal,
         categoryAmber: palette.categoryAmber,
         categoryBrown: palette.categoryBrown,
+        categoryOther: palette.otherCategory,
     },
 
     spacing: {
