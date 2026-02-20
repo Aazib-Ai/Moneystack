@@ -28,6 +28,7 @@ export const lightTheme = {
         tertiary: palette.grey600,    // Tertiary/Neutral color
         error: palette.red,            // Error text color
         errorSurface: palette.redLight, // Error background
+        warning: palette.amber,        // Warning/approaching-limit color
 
         // Transaction Amount Colors
         expense: palette.expenseRed,   // Expense amount color
@@ -149,6 +150,7 @@ export const darkTheme = {
         tertiary: palette.darkTextBody, // Lighter grey for dark mode
         error: palette.red,            // Error text color
         errorSurface: palette.darkErrorSurface, // Darker error surface for dark mode
+        warning: palette.amber,        // Warning/approaching-limit color
 
         // Transaction Amount Colors
         expense: palette.expenseRed,   // Expense amount color

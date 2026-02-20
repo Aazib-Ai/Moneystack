@@ -26,6 +26,7 @@ export const palette = {
 
     red: '#FF4C4C',       // Danger/Error Red
     redLight: '#FFF0F0',  // Very light red for background surfaces
+    amber: '#FFB74D',     // Warning/Amber
 
     // Semantic Amount Colors
     expenseRed: '#d32f2f',

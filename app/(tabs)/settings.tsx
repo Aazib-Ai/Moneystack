@@ -11,6 +11,11 @@ export default function SettingsScreen() {
 
     const settingsItems = [
         {
+            icon: 'wallet' as const,
+            label: 'Budget & Bills',
+            onPress: () => router.push('/settings/budget' as any),
+        },
+        {
             icon: 'pricetags' as const,
             label: 'Manage Categories',
             onPress: () => router.push('/categories' as any),
@@ -33,7 +38,7 @@ export default function SettingsScreen() {
                     {settingsItems.map((item, index) => (
                         <Pressable
                             key={index}
-                            testID="manage-categories-item"
+                            testID={item.label === 'Manage Categories' ? 'manage-categories-item' : undefined}
                             style={[
                                 styles.settingItem,
                                 {

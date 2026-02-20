@@ -10,7 +10,11 @@
 
 import type * as accounts from "../accounts.js";
 import type * as assets from "../assets.js";
+import type * as bills from "../bills.js";
+import type * as budgetConfigs from "../budgetConfigs.js";
+import type * as budgetPeriods from "../budgetPeriods.js";
 import type * as categories from "../categories.js";
+import type * as categoryBudgetSettings from "../categoryBudgetSettings.js";
 import type * as loans from "../loans.js";
 import type * as transactions from "../transactions.js";
 import type * as users from "../users.js";
@@ -24,7 +28,11 @@ import type {
 declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   assets: typeof assets;
+  bills: typeof bills;
+  budgetConfigs: typeof budgetConfigs;
+  budgetPeriods: typeof budgetPeriods;
   categories: typeof categories;
+  categoryBudgetSettings: typeof categoryBudgetSettings;
   loans: typeof loans;
   transactions: typeof transactions;
   users: typeof users;

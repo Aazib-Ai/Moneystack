@@ -183,4 +183,89 @@ export default defineSchema({
         .index("by_user", ["userId"])
         .index("by_asset", ["userId", "assetLocalId"])
         .index("by_local_id", ["userId", "localId"]),
+
+    // --- Budgeting System --- //
+
+    budgetConfigs: defineTable({
+        userId: v.id("users"),
+        localId: v.string(),
+
+        defaultPeriodType: v.union(v.literal("monthly"), v.literal("weekly")),
+        periodStartDay: v.optional(v.number()), // 1-31
+
+        needTargetPercent: v.number(),
+        wantTargetPercent: v.number(),
+        // exclude is dynamically computed 100 - need - want
+
+        currency: v.string(),
+
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_local_id", ["userId", "localId"]),
+
+    budgetPeriods: defineTable({
+        userId: v.id("users"),
+        localId: v.string(),
+
+        startDate: v.number(),
+        endDate: v.number(),
+        type: v.union(v.literal("monthly"), v.literal("weekly"), v.literal("custom")),
+        displayLabel: v.string(),
+
+        manualIncomeOverride: v.optional(v.number()),
+
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_user_dates", ["userId", "startDate", "endDate"])
+        .index("by_local_id", ["userId", "localId"]),
+
+    categoryBudgetSettings: defineTable({
+        userId: v.id("users"),
+        localId: v.string(),
+        categoryLocalId: v.string(), // Links to categories localId
+
+        mode: v.union(v.literal("off"), v.literal("fixed"), v.literal("percent_of_income"), v.literal("bill_based")),
+        fixedAmount: v.optional(v.number()),
+        percentOfIncome: v.optional(v.number()),
+        includeBillsInBudget: v.boolean(),
+        rolloverEnabled: v.boolean(),
+        priority: v.union(v.literal("normal"), v.literal("problem_category")),
+
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_category", ["userId", "categoryLocalId"])
+        .index("by_local_id", ["userId", "localId"]),
+
+    bills: defineTable({
+        userId: v.id("users"),
+        localId: v.string(),
+        categoryLocalId: v.string(), // Links to categories localId
+
+        name: v.string(),
+        amount: v.number(),
+        recurrence: v.union(v.literal("monthly"), v.literal("weekly"), v.literal("yearly"), v.literal("custom")),
+        periodAnchorDate: v.number(),
+
+        isSystemLocked: v.boolean(), // true for AI/system generated EMI & Goal bills
+        linkedLoanId: v.optional(v.string()), // Optional localId of the linked loan
+        linkedGoalId: v.optional(v.string()), // Optional localId of the linked goal
+
+        isActive: v.boolean(),
+
+        createdAt: v.number(),
+        updatedAt: v.number(),
+        deletedAt: v.optional(v.number()),
+    })
+        .index("by_user", ["userId"])
+        .index("by_category", ["userId", "categoryLocalId"])
+        .index("by_local_id", ["userId", "localId"]),
 });
