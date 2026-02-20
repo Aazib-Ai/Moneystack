@@ -1,6 +1,7 @@
 import { useCategories } from '@/hooks/useCategories';
 import { useTransactions } from '@/hooks/useTransactions';
 import { palette } from '@/theme/palette';
+import { BudgetRule } from '@/types/category';
 import { Transaction } from '@/types/transaction';
 import { useMemo } from 'react';
 
@@ -13,6 +14,7 @@ export interface CategoryBreakdown {
     color: string;
     history: number[];
     trend: string;
+    budgetRule?: BudgetRule;
     topTransactions: {
         note: string;
         amount: number;
@@ -63,8 +65,16 @@ export function useExpenseBreakdownData(month: number, year: number): ExpenseBre
             };
         }
 
-        // Calculate total expenses (netting refunds/negative values)
         const totalExpenses = currentMonthTransactions.reduce((sum, tx) => sum + tx.amount, 0);
+
+        if (totalExpenses <= 0) {
+            return {
+                totalExpenses: 0,
+                isEmpty: true,
+                categoryData: [],
+                selectedPeriod: { month, year }
+            };
+        }
 
         // Group transactions by category for BOTH current month and history
         const categoryMap = new Map<string, {
@@ -148,6 +158,7 @@ export function useExpenseBreakdownData(month: number, year: number): ExpenseBre
                 color: palette[category?.color as keyof typeof palette] || palette.categoryNeutral,
                 history: data.history,
                 trend: trend,
+                budgetRule: category?.budgetRule,
                 topTransactions: data.txs
                     .sort((a, b) => b.amount - a.amount)
                     .slice(0, 3)

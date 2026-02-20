@@ -1,4 +1,4 @@
-/**
+ /**
  * useGoals Hook
  * 
  * React hook for goal operations with local-first data access.

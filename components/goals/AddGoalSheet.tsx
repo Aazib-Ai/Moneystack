@@ -81,16 +81,14 @@ export default function AddGoalSheet({ visible, onClose, onSave }: AddGoalSheetP
     }, [accounts, loans]);
 
     const handleSave = useCallback(async () => {
-        if (!goalType || !name.trim() || !targetAmount || !selectedSourceId) return;
-
         setIsSaving(true);
         try {
             const input: CreateGoalInput = {
                 name: name.trim(),
-                type: goalType,
+                type: goalType as GoalTypeChoice,
                 targetAmount: parseFloat(targetAmount),
                 fundingSourceType: goalType === 'savings' ? 'account' : 'loan',
-                fundingSourceId: selectedSourceId,
+                fundingSourceId: selectedSourceId as string,
             };
 
             if (targetDate) {

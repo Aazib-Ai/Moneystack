@@ -26,7 +26,7 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-function InitialLayout() {
+export function InitialLayout() {
   const { isLoaded, isSignedIn } = useAuth();
   const segments = useSegments();
   const router = useRouter();

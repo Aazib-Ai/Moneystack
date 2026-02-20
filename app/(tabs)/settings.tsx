@@ -1,12 +1,13 @@
 import { Box, Text } from '@/components/ui';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 export default function SettingsScreen() {
     const { theme } = useUnistyles();
+    const router = useRouter();
 
     const settingsItems = [
         {
@@ -32,6 +33,7 @@ export default function SettingsScreen() {
                     {settingsItems.map((item, index) => (
                         <Pressable
                             key={index}
+                            testID="manage-categories-item"
                             style={[
                                 styles.settingItem,
                                 {

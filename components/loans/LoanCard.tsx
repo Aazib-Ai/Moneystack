@@ -34,6 +34,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
 
     return (
         <TouchableOpacity
+            testID="loan-card"
             activeOpacity={0.7}
             onPress={() => onPress(loan)}
         >

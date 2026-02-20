@@ -9,7 +9,9 @@
  */
 
 import type * as accounts from "../accounts.js";
+import type * as assets from "../assets.js";
 import type * as categories from "../categories.js";
+import type * as loans from "../loans.js";
 import type * as transactions from "../transactions.js";
 import type * as users from "../users.js";
 
@@ -21,7 +23,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
+  assets: typeof assets;
   categories: typeof categories;
+  loans: typeof loans;
   transactions: typeof transactions;
   users: typeof users;
 }>;

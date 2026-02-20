@@ -19,6 +19,15 @@ export function InfoPanel({ category, currency = '$' }: InfoPanelProps) {
 
     if (!category) return null;
 
+    const budgetRuleLabel =
+        category.budgetRule === 'need'
+            ? 'Need'
+            : category.budgetRule === 'want'
+                ? 'Want'
+                : category.budgetRule === 'exclude'
+                    ? 'Exclude'
+                    : null;
+
     return (
         <Box flex={1} bg="surface" mt="lg" style={{ borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' }}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 24 }}>
@@ -31,6 +40,11 @@ export function InfoPanel({ category, currency = '$' }: InfoPanelProps) {
                         <Box>
                             <Text variant="heading" weight="bold" color="textHeading">{category.name}</Text>
                             <Text variant="caption" color="textBody">{category.percentage.toFixed(1)}% of total expenses</Text>
+                            {budgetRuleLabel && (
+                                <Text variant="caption" color="textBody">
+                                    {budgetRuleLabel} category
+                                </Text>
+                            )}
                         </Box>
                     </Box>
                 </Box>

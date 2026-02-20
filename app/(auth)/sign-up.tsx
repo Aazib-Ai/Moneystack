@@ -49,18 +49,48 @@ export default function SignUpScreen() {
         return () => clearInterval(interval);
     }, [pendingVerification, timer, canResend]);
 
+    const validateEmail = (value: string) => {
+        const trimmed = value.trim();
+        if (!trimmed) {
+            return "Email is required";
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(trimmed)) {
+            return "Enter a valid email address";
+        }
+        return "";
+    };
+
+    const validatePassword = (value: string) => {
+        if (!value) {
+            return "Password is required";
+        }
+        if (value.length < 8) {
+            return "Password must be at least 8 characters";
+        }
+        return "";
+    };
+
     const onSignUp = async () => {
         if (!isLoaded) return;
+
+        const emailError = validateEmail(email);
+        const passwordError = validatePassword(password);
+
+        if (emailError || passwordError) {
+            setError(emailError || passwordError);
+            return;
+        }
+
         setLoading(true);
         setError("");
         try {
             await signUp.create({
-                emailAddress: email,
+                emailAddress: email.trim(),
                 password,
                 firstName: name,
             });
             await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
-            // Stay on same screen, show verification UI
             setPendingVerification(true);
             setTimer(60);
             setCanResend(false);

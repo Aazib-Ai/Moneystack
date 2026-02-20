@@ -23,7 +23,17 @@ export function useCategories(filters?: CategoryFilters) {
             setIsLoading(true);
             setError(null);
             const data = await categoryCache.getCategories(filters);
-            setCategories(data);
+
+            // Auto-seed if empty and no filters (meaning we're loading "all")
+            if (data.length === 0 && !filters) {
+                console.log('useCategories: No categories found, seeding defaults...');
+                await categoryService.seedDefaultCategories();
+                // Reload after seeding
+                const seeded = await categoryCache.getCategories(filters);
+                setCategories(seeded);
+            } else {
+                setCategories(data);
+            }
         } catch (err) {
             setError(err as Error);
             console.error('Failed to load categories:', err);

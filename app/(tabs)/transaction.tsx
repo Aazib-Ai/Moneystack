@@ -97,7 +97,7 @@ export default function TransactionPage() {
                         onChangeText={handleSearchChange}
                     />
                     {searchText.length > 0 && (
-                        <TouchableOpacity onPress={() => handleSearchChange('')}>
+                        <TouchableOpacity testID="clear-search-button" onPress={() => handleSearchChange('')}>
                             <IconSymbol name="xmark.circle.fill" size={16} color={theme.colors.textBody} />
                         </TouchableOpacity>
                     )}

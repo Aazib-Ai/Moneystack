@@ -51,6 +51,11 @@ export default function GoalOverview() {
         setShowDetailSheet(true);
     };
 
+    // Keep selected goal in sync with the goals list to reflect updates
+    const goalToShow = selectedGoal
+        ? goals.find(g => g.id === selectedGoal.id) || selectedGoal
+        : null;
+
     if (isLoading) {
         return (
             <Box flex={1} center mt="xxl">
@@ -138,6 +143,9 @@ export default function GoalOverview() {
                 <Box row justify="flex-end" mx="md" mt="md">
                     <TouchableOpacity
                         onPress={() => setShowAddSheet(true)}
+                        accessibilityLabel="Add Goal"
+                        accessibilityRole="button"
+                        testID="add-goal-button"
                         activeOpacity={0.8}
                         style={[
                             styles.addBtn,
@@ -205,7 +213,7 @@ export default function GoalOverview() {
             {/* Goal Detail Sheet */}
             <GoalDetailSheet
                 visible={showDetailSheet}
-                goal={selectedGoal}
+                goal={goalToShow}
                 onClose={() => {
                     setShowDetailSheet(false);
                     setSelectedGoal(null);

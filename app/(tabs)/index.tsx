@@ -78,7 +78,11 @@ export default function HomeScreen() {
   if (isLoading) {
     return (
       <Box flex={1} center bg="background">
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <ActivityIndicator
+          testID="home-loading-indicator"
+          size="large"
+          color={theme.colors.primary}
+        />
       </Box>
     );
   }
@@ -94,6 +98,7 @@ export default function HomeScreen() {
           <Box row align="center" gap="xs">
             {!isOnline && (
               <Box
+                testID="offline-indicator"
                 style={{
                   width: 8,
                   height: 8,
@@ -106,6 +111,7 @@ export default function HomeScreen() {
               <ActivityIndicator size="small" color={theme.colors.secondary} />
             )}
             <TouchableOpacity
+              testID="sync-button"
               onPress={handleSyncUser}
               style={{ padding: 8 }}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -113,6 +119,7 @@ export default function HomeScreen() {
               <IconSymbol name="arrow.trianglehead.2.clockwise.rotate.90" size={24} color={theme.colors.secondary} />
             </TouchableOpacity>
             <TouchableOpacity
+              testID="sign-out-button"
               onPress={handleLogout}
               style={{ padding: 8 }}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}

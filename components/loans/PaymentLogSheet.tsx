@@ -189,6 +189,7 @@ export default function PaymentLogSheet({ visible, loan, onClose, onSave }: Paym
                             </Text>
                         </Box>
                         <Switch
+                            testID="extra-payment-switch"
                             value={isExtra}
                             onValueChange={setIsExtra}
                             trackColor={{ true: theme.colors.loanAccent }}

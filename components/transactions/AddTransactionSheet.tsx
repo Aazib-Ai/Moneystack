@@ -21,6 +21,7 @@ import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+    Alert,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -189,6 +190,12 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
             return;
         }
 
+        if (!selectedCategory) {
+            await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            Alert.alert('Validation Error', 'Please select a category');
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             await onSubmit({
@@ -196,7 +203,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                 amount: finalAmount,
                 note: note.trim() || undefined,
                 accountId: selectedAccount.id,
-                categoryId: selectedCategory?.id,
+                categoryId: selectedCategory.id,
                 date: date.getTime(),
             });
 

@@ -70,13 +70,13 @@ export function TransactionList({
     const ListEmptyComponent = () => {
         if (isLoading) {
             return (
-                <Box center py="xl">
+                <Box center py="xl" testID="transactions-loading">
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                 </Box>
             );
         }
         return (
-            <Box center py="xl">
+            <Box center py="xl" testID="transactions-list-empty">
                 <Text variant="body" color="textBody">No transactions found.</Text>
             </Box>
         );
@@ -85,7 +85,7 @@ export function TransactionList({
     const ListFooterComponent = () => {
         if (!isLoadingMore) return <Box style={{ height: 40 }} />;
         return (
-            <Box center py="md">
+            <Box center py="md" testID="transactions-loading-more">
                 <ActivityIndicator size="small" color={theme.colors.primary} />
             </Box>
         );

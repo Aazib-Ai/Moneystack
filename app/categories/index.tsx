@@ -9,7 +9,7 @@ import { Box, Text } from '@/components/ui';
 import { useCategories } from '@/hooks/useCategories';
 import { BudgetRule, Category, CreateCategoryInput, UpdateCategoryInput } from '@/types/category';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
@@ -23,6 +23,7 @@ import { useUnistyles } from 'react-native-unistyles';
 
 export default function CategoryManagementScreen() {
     const { theme } = useUnistyles();
+    const router = useRouter();
     const insets = useSafeAreaInsets();
     const {
         categories,
@@ -110,7 +111,7 @@ export default function CategoryManagementScreen() {
             {/* Header */}
             <Box row justify="space-between" align="center" px="lg" pb="md" style={{ paddingTop: insets.top + 8 }}>
                 <Box row align="center" gap="md">
-                    <Pressable onPress={() => router.back()} hitSlop={8}>
+                    <Pressable testID="category-back-button" onPress={() => router.back()} hitSlop={8}>
                         <Ionicons name="arrow-back" size={24} color={theme.colors.textHeading} />
                     </Pressable>
                     <Text variant="heading" weight="bold">
@@ -216,7 +217,11 @@ export default function CategoryManagementScreen() {
             {/* Category List */}
             {isLoading ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
+                    <ActivityIndicator
+                        testID="activity-indicator"
+                        size="large"
+                        color={theme.colors.primary}
+                    />
                 </View>
             ) : (
                 <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
