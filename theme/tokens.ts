@@ -88,6 +88,17 @@ export const lightTheme = {
         goalOnTrack: palette.goalOnTrack,
         goalBehind: palette.goalBehind,
         goalCompleted: palette.goalCompleted,
+
+        // Budget Feature
+        budgetCalm: palette.budgetCalm,
+        budgetCalmLight: palette.budgetCalmLight,
+        budgetWarn: palette.budgetWarn,
+        budgetWarnLight: palette.budgetWarnLight,
+        budgetOver: palette.budgetOver,
+        budgetOverLight: palette.budgetOverLight,
+        budgetAccent: palette.budgetAccent,
+        budgetAccentLight: palette.budgetAccentLight,
+        budgetSaved: palette.budgetSaved,
     },
 
     spacing: {
@@ -209,6 +220,17 @@ export const darkTheme = {
         goalOnTrack: palette.goalOnTrack,
         goalBehind: palette.goalBehind,
         goalCompleted: palette.goalCompleted,
+
+        // Budget Feature
+        budgetCalm: palette.budgetCalm,
+        budgetCalmLight: palette.budgetCalmLight,
+        budgetWarn: palette.budgetWarn,
+        budgetWarnLight: palette.budgetWarnLight,
+        budgetOver: palette.budgetOver,
+        budgetOverLight: palette.budgetOverLight,
+        budgetAccent: palette.budgetAccent,
+        budgetAccentLight: palette.budgetAccentLight,
+        budgetSaved: palette.budgetSaved,
     },
 
     spacing: {

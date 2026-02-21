@@ -89,6 +89,17 @@ export const palette = {
     goalBehind: '#F59E0B',         // Amber for "Behind" badge
     goalCompleted: '#10B981',      // Emerald for completed goals
 
+    // Budget Feature Colors
+    budgetCalm: '#3B82F6',           // Blue — under budget, safe
+    budgetCalmLight: '#EFF6FF',      // Light blue background
+    budgetWarn: '#F59E0B',           // Amber — approaching limit
+    budgetWarnLight: '#FFFBEB',      // Light amber background
+    budgetOver: '#EF4444',           // Muted red — over budget (not alarming)
+    budgetOverLight: '#FEF2F2',      // Light red background
+    budgetAccent: '#8B5CF6',         // Purple accent for budget hub
+    budgetAccentLight: '#EDE9FE',    // Light purple budget surfaces
+    budgetSaved: '#10B981',          // Emerald for rollover celebrations
+
     // UI Colors
     shadow: '#000000',
     linkBlue: '#0a7ea4',

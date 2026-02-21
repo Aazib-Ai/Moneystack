@@ -11,6 +11,11 @@ export default function SettingsScreen() {
 
     const settingsItems = [
         {
+            icon: 'wallet' as const,
+            label: 'Budget Overview',
+            onPress: () => router.push('/budget' as any),
+        },
+        {
             icon: 'pricetags' as const,
             label: 'Manage Categories',
             onPress: () => router.push('/categories' as any),
