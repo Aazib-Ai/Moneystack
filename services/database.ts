@@ -165,6 +165,7 @@ class DatabaseService {
     if (currentVersion < 7) this.migrateToV7();
     if (currentVersion < 8) this.migrateToV8();
     if (currentVersion < 9) this.migrateToV9();
+    if (currentVersion < 10) this.migrateToV10();
   }
 
   private migrateToV1(): void {
@@ -576,6 +577,102 @@ class DatabaseService {
 
     this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [9, Date.now()]);
     console.log('Migration V9 completed (budget_configs, budget_periods, category_budget_settings, bills)');
+  }
+
+  private migrateToV10(): void {
+    // Repair migration: ensure all V9 budget tables exist
+    // This fixes cases where V9 was recorded but tables weren't actually created
+    this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS budget_configs (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        default_period_type TEXT NOT NULL CHECK(default_period_type IN ('monthly', 'weekly')),
+        period_start_day INTEGER,
+        need_target_percent REAL NOT NULL DEFAULT 50,
+        want_target_percent REAL NOT NULL DEFAULT 30,
+        currency TEXT NOT NULL DEFAULT 'PKR',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_budget_configs_sync_status ON budget_configs(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_budget_configs_convex_id ON budget_configs(convex_id);
+    `);
+
+    this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS budget_periods (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        start_date INTEGER NOT NULL,
+        end_date INTEGER NOT NULL,
+        type TEXT NOT NULL CHECK(type IN ('monthly', 'weekly', 'custom')),
+        display_label TEXT NOT NULL,
+        manual_income_override REAL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_budget_periods_sync_status ON budget_periods(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_budget_periods_convex_id ON budget_periods(convex_id);
+      CREATE INDEX IF NOT EXISTS idx_budget_periods_dates ON budget_periods(start_date, end_date);
+    `);
+
+    this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS category_budget_settings (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        category_id TEXT NOT NULL REFERENCES categories(id),
+        mode TEXT NOT NULL CHECK(mode IN ('off', 'fixed', 'percent_of_income', 'bill_based')),
+        fixed_amount REAL,
+        percent_of_income REAL,
+        include_bills_in_budget INTEGER NOT NULL DEFAULT 0,
+        rollover_enabled INTEGER NOT NULL DEFAULT 0,
+        priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('normal', 'problem_category')),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_category_budget_settings_category_id ON category_budget_settings(category_id);
+      CREATE INDEX IF NOT EXISTS idx_category_budget_settings_sync_status ON category_budget_settings(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_category_budget_settings_convex_id ON category_budget_settings(convex_id);
+    `);
+
+    this.db!.executeSync(`
+      CREATE TABLE IF NOT EXISTS bills (
+        id TEXT PRIMARY KEY,
+        convex_id TEXT,
+        category_id TEXT NOT NULL REFERENCES categories(id),
+        name TEXT NOT NULL,
+        amount REAL NOT NULL CHECK(amount >= 0),
+        recurrence TEXT NOT NULL CHECK(recurrence IN ('monthly', 'weekly', 'yearly', 'custom')),
+        period_anchor_date INTEGER NOT NULL,
+        is_system_locked INTEGER NOT NULL DEFAULT 0,
+        linked_loan_id TEXT REFERENCES loans(id),
+        linked_goal_id TEXT REFERENCES goals(id),
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER,
+        sync_status TEXT NOT NULL DEFAULT 'pending',
+        last_synced_at INTEGER
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_bills_category_id ON bills(category_id);
+      CREATE INDEX IF NOT EXISTS idx_bills_sync_status ON bills(sync_status);
+      CREATE INDEX IF NOT EXISTS idx_bills_convex_id ON bills(convex_id);
+    `);
+
+    this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [10, Date.now()]);
+    console.log('Migration V10 completed (repair: ensured budget tables exist)');
   }
 
   isReady(): boolean {
