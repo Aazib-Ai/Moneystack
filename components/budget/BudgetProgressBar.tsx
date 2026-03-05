@@ -13,7 +13,7 @@ interface BudgetProgressBarProps {
     spent: number;
     budget: number;
     rollover?: number;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 export default function BudgetProgressBar({
@@ -32,9 +32,10 @@ export default function BudgetProgressBar({
 
     // Animate the width
     useEffect(() => {
-        Animated.timing(animatedWidth, {
+        Animated.spring(animatedWidth, {
             toValue: percentUsed,
-            duration: 600,
+            tension: 40,
+            friction: 12,
             useNativeDriver: false,
         }).start();
     }, [percentUsed, animatedWidth]);
@@ -45,7 +46,7 @@ export default function BudgetProgressBar({
         return theme.colors.budgetCalm;
     };
 
-    const heights = { sm: 4, md: 6, lg: 10 };
+    const heights = { sm: 6, md: 8, lg: 12, xl: 16 };
     const trackHeight = heights[size];
 
     // Compute rollover visual segment

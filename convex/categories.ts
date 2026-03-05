@@ -400,3 +400,65 @@ export const seedCategories = mutation({
         return { message: "Default categories seeded", count: defaults.length };
     },
 });
+
+/**
+ * Deduplicate categories for a user.
+ * Keeps the category with a "default-" prefixed localId (canonical) or the oldest.
+ * Deletes duplicates that share the same name + type.
+ */
+export const deduplicateCategories = mutation({
+    args: {},
+    handler: async (ctx) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) {
+            throw new Error("Not authenticated");
+        }
+
+        const user = await ctx.db
+            .query("users")
+            .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+            .unique();
+
+        if (!user) {
+            throw new Error("User not found");
+        }
+
+        const allCategories = await ctx.db
+            .query("categories")
+            .withIndex("by_user", (q) => q.eq("userId", user._id))
+            .filter((q) => q.eq(q.field("deletedAt"), undefined))
+            .collect();
+
+        // Group by name + type
+        const groups = new Map<string, typeof allCategories>();
+        for (const cat of allCategories) {
+            const key = `${cat.name.toLowerCase()}|${cat.type}`;
+            if (!groups.has(key)) {
+                groups.set(key, []);
+            }
+            groups.get(key)!.push(cat);
+        }
+
+        let deletedCount = 0;
+
+        for (const [, cats] of groups) {
+            if (cats.length <= 1) continue;
+
+            // Prefer the one with "default-" localId, otherwise keep the oldest
+            cats.sort((a, b) => {
+                const aIsDefault = a.localId.startsWith("default-") ? 0 : 1;
+                const bIsDefault = b.localId.startsWith("default-") ? 0 : 1;
+                if (aIsDefault !== bIsDefault) return aIsDefault - bIsDefault;
+                return a.createdAt - b.createdAt;
+            });
+
+            // Keep first, delete rest
+            for (let i = 1; i < cats.length; i++) {
+                await ctx.db.delete(cats[i]._id);
+                deletedCount++;
+            }
+        }
+
+        return { message: `Deduplicated categories`, deletedCount };
+    },
+});

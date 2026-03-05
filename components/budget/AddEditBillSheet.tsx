@@ -235,7 +235,7 @@ export default function AddEditBillSheet({
                         {isEdit && onDelete && (
                             <Pressable
                                 onPress={handleDelete}
-                                style={[styles.deleteButton, { borderRadius: theme.radii.button, marginBottom: 8 }]}
+                                style={[styles.deleteButton, { borderRadius: theme.radii.button, marginBottom: 8, borderColor: theme.colors.error }]}
                             >
                                 <Text variant="body" weight="semibold" color="error">Delete Bill</Text>
                             </Pressable>
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#FF4C4C',
+        borderColor: undefined, // Uses error color from inline style
     },
     saveButton: {
         paddingVertical: 16,

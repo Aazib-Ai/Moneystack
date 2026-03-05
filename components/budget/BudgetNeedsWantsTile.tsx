@@ -2,7 +2,7 @@
  * BudgetNeedsWantsTile
  * 
  * Compact tile showing group-level budget progress (Needs, Wants, or Bills).
- * Includes progress bar and amounts.
+ * Includes progress bar, accent border, and amounts.
  */
 
 import { Box, Text } from '@/components/ui';
@@ -50,9 +50,12 @@ export default function BudgetNeedsWantsTile({
                     backgroundColor: theme.colors.surface,
                     borderRadius: theme.radii.card,
                     shadowColor: theme.colors.shadow,
+                    borderLeftWidth: 3,
+                    borderLeftColor: accentColor,
                 },
             ]}
         >
+            {/* Header row: emoji + label + count */}
             <Box row align="center" mb="sm">
                 <Box
                     center
@@ -68,21 +71,19 @@ export default function BudgetNeedsWantsTile({
                 </Box>
             </Box>
 
-            {/* Amount row */}
-            <Box row justify="space-between" mb="xs">
-                <Text variant="caption" weight="semibold" style={{ color: accentColor }}>
-                    {formatCurrency(actualAmount)}
-                </Text>
-                <Text variant="caption" color="tertiary">
-                    of {formatCurrency(budgetAmount)}
-                </Text>
-            </Box>
+            {/* Spent amount — prominent */}
+            <Text variant="subheading" weight="bold" style={{ color: accentColor, marginBottom: 2 }}>
+                {formatCurrency(actualAmount)}
+            </Text>
+            <Text variant="caption" color="tertiary" style={{ marginBottom: 8 }}>
+                of {formatCurrency(budgetAmount)}
+            </Text>
 
             {/* Progress bar */}
             <BudgetProgressBar spent={actualAmount} budget={budgetAmount} size="sm" />
 
             {/* Percent pill */}
-            <Box row mt="xs" justify="flex-end">
+            <Box row mt="sm" justify="flex-end">
                 <Box
                     style={[
                         styles.percentPill,

@@ -157,7 +157,8 @@ export function useSyncManager() {
     const bulkSyncAssets = useMutation((api as any).assets?.bulkSyncAssets);
     const bulkSyncAssetValuations = useMutation((api as any).assets?.bulkSyncAssetValuations);
     const syncLoanPayment = useMutation((api as any).loans?.syncLoanPayment);
-    const seedCategories = useMutation((api as any).categories?.seedCategories);
+    const deduplicateCategories = useMutation((api as any).categories?.deduplicateCategories);
+
 
     /**
      * Sync pending transactions and categories to Convex
@@ -482,16 +483,17 @@ export function useSyncManager() {
                 await loanService.syncPaymentsWithRemote(mappedPayments as any);
             }
 
-            // 3. Seed Categories on First Sync (for new users)
-            if (!syncManager.getSyncState().hasSyncedOnce && seedCategories) {
-                console.log('SyncManager: First sync detected, seeding categories...');
+            // 3. Deduplicate remote categories (one-time cleanup for existing duplicates)
+            // This fixes the issue where both local seed + backend seed created two sets
+            // of categories with different localIds.
+            if (deduplicateCategories) {
                 try {
-                    await seedCategories({});
-                } catch (error: any) {
-                    // Ignore if already seeded
-                    if (!error?.message?.includes('already seeded')) {
-                        console.error('Failed to seed categories:', error);
+                    const result = await deduplicateCategories({});
+                    if (result.deletedCount > 0) {
+                        console.log(`SyncManager: Deduplicated ${result.deletedCount} categories on server`);
                     }
+                } catch (error: any) {
+                    console.warn('SyncManager: Category deduplication failed:', error?.message);
                 }
             }
 

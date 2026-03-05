@@ -150,6 +150,14 @@ export default function CategoryBudgetDetailSheet({
                                 <Text variant="caption" color="tertiary">{summary.percentUsed}% used</Text>
                                 <Text variant="caption" color="tertiary">{formatCurrency(Math.max(0, summary.remainingAmount))} remaining</Text>
                             </Box>
+                            <Text variant="caption" color="tertiary" style={{ marginTop: 8, lineHeight: 16 }}>
+                                {summary.status === 'over'
+                                    ? `You're slightly over. Try reducing by ${formatCurrency(summary.actualSpent - summary.effectiveBudget)} next period to get back on track.`
+                                    : summary.status === 'approaching'
+                                        ? `Almost at your limit — ${formatCurrency(Math.max(0, summary.remainingAmount))} left.`
+                                        : `You've spent ${formatCurrency(summary.actualSpent)} of your ${formatCurrency(summary.effectiveBudget)} ${summary.categoryName} budget.`
+                                }
+                            </Text>
                         </Box>
                     )}
 

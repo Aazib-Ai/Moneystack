@@ -2,7 +2,7 @@
  * BudgetCategoryCard
  * 
  * Per-category budget card with progress bar, status badge,
- * and rollover indicator. Mirrors GoalCard.tsx pattern.
+ * and rollover indicator. Supports compact mode for unbudgeted categories.
  */
 
 import { Box, Text } from '@/components/ui';
@@ -15,9 +15,10 @@ import BudgetProgressBar from './BudgetProgressBar';
 interface BudgetCategoryCardProps {
     summary: CategoryBudgetSummary;
     onPress?: (summary: CategoryBudgetSummary) => void;
+    compact?: boolean; // For unbudgeted categories — smaller, simpler card
 }
 
-export default function BudgetCategoryCard({ summary, onPress }: BudgetCategoryCardProps) {
+export default function BudgetCategoryCard({ summary, onPress, compact }: BudgetCategoryCardProps) {
     const { theme } = useUnistyles();
 
     const formatCurrency = (amount: number) => `PKR ${Math.round(amount).toLocaleString()}`;
@@ -46,6 +47,72 @@ export default function BudgetCategoryCard({ summary, onPress }: BudgetCategoryC
         }
     };
 
+    // Use category color for icon background, fallback to accent
+    const iconBgColor = summary.categoryColor
+        ? summary.categoryColor + '20'
+        : theme.colors.budgetAccentLight;
+
+    // Compact mode for unbudgeted categories — tap to set a target
+    if (compact) {
+        return (
+            <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => onPress?.(summary)}
+            >
+                <Box
+                    row
+                    align="center"
+                    p="md"
+                    mb="xs"
+                    mx="md"
+                    bg="surface"
+                    style={[
+                        styles.compactCard,
+                        {
+                            borderRadius: theme.radii.input,
+                            borderWidth: 1,
+                            borderColor: theme.colors.border,
+                        },
+                    ]}
+                >
+                    <Box
+                        center
+                        style={[
+                            styles.compactIconBox,
+                            { backgroundColor: iconBgColor },
+                        ]}
+                    >
+                        <Text style={{ fontSize: 18 }}>{summary.categoryIcon || '📦'}</Text>
+                    </Box>
+
+                    <Box flex={1} ml="sm">
+                        <Text variant="body" weight="semibold" color="textHeading">
+                            {summary.categoryName}
+                        </Text>
+                        <Text variant="caption" color="tertiary" style={{ textTransform: 'capitalize' }}>
+                            {summary.budgetRule} • {summary.actualSpent > 0 ? `${formatCurrency(summary.actualSpent)} spent` : 'No spending yet'}
+                        </Text>
+                    </Box>
+
+                    <Box
+                        style={[
+                            styles.setTargetPill,
+                            {
+                                backgroundColor: theme.colors.primary,
+                                borderRadius: theme.radii.button,
+                            },
+                        ]}
+                    >
+                        <Text variant="caption" weight="bold" style={{ color: theme.colors.secondary, fontSize: 11 }}>
+                            Set Target
+                        </Text>
+                    </Box>
+                </Box>
+            </TouchableOpacity>
+        );
+    }
+
+    // Full card for budgeted categories
     return (
         <TouchableOpacity
             activeOpacity={0.7}
@@ -70,7 +137,7 @@ export default function BudgetCategoryCard({ summary, onPress }: BudgetCategoryC
                         center
                         style={[
                             styles.iconBox,
-                            { backgroundColor: theme.colors.budgetAccentLight },
+                            { backgroundColor: iconBgColor },
                         ]}
                     >
                         <Text style={{ fontSize: 22 }}>{summary.categoryIcon || '📦'}</Text>
@@ -135,11 +202,22 @@ export default function BudgetCategoryCard({ summary, onPress }: BudgetCategoryC
                             />
                         </Box>
 
+                        {/* Context message — gentle tone per Budget.md §8 */}
+                        <Text variant="caption" color="tertiary" style={{ marginTop: 2, lineHeight: 16 }}>
+                            {summary.status === 'over'
+                                ? `You're over by ${formatCurrency(summary.actualSpent - summary.effectiveBudget)}. Try reducing next month.`
+                                : summary.status === 'approaching'
+                                    ? `Almost there — ${formatCurrency(Math.max(0, summary.remainingAmount))} left to spend.`
+                                    : `You've spent ${formatCurrency(summary.actualSpent)} of your ${formatCurrency(summary.effectiveBudget)} budget.`
+                            }
+                        </Text>
+
                         {/* Rollover indicator */}
                         {summary.rolloverEnabled && summary.rolledOverAmount > 0 && (
                             <Box
                                 row
                                 align="center"
+                                mt="sm"
                                 style={[styles.rolloverPill, { backgroundColor: theme.colors.budgetSaved + '15' }]}
                             >
                                 <Text style={{ fontSize: 12, marginRight: 4 }}>✨</Text>
@@ -185,15 +263,27 @@ const styles = StyleSheet.create({
         shadowRadius: 8,
         elevation: 2,
     },
+    compactCard: {
+        // Minimal card for unbudgeted categories
+    },
     iconBox: {
         width: 44,
         height: 44,
         borderRadius: 14,
     },
+    compactIconBox: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+    },
     statusBadge: {
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: 8,
+    },
+    setTargetPill: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
     },
     rightAlign: {
         alignItems: 'flex-end' as const,

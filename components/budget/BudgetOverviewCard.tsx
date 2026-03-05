@@ -2,7 +2,7 @@
  * BudgetOverviewCard
  * 
  * Top summary card showing income baseline and 50/30/20 segmented bar.
- * Displays period label, income, and actual vs target percentages.
+ * Displays period label, income with edit action, and actual vs target percentages.
  */
 
 import { Box, Text } from '@/components/ui';
@@ -24,7 +24,6 @@ export default function BudgetOverviewCard({ data, onEditIncome }: BudgetOvervie
     const formatCurrency = (amount: number) => `PKR ${Math.round(amount).toLocaleString()}`;
 
     // Compute actual percentages
-    const totalSpent = data.totalActualNeeds + data.totalActualWants + data.totalActualExclude;
     const needsPercent = income > 0 ? Math.round((data.totalActualNeeds / income) * 100) : 0;
     const wantsPercent = income > 0 ? Math.round((data.totalActualWants / income) * 100) : 0;
     const savingsPercent = income > 0 ? Math.max(0, 100 - needsPercent - wantsPercent) : 0;
@@ -44,30 +43,37 @@ export default function BudgetOverviewCard({ data, onEditIncome }: BudgetOvervie
             style={[styles.card, { borderRadius: theme.radii.card, shadowColor: theme.colors.shadow }]}
         >
             {/* Period Label */}
-            <Box row align="center" justify="center" mb="sm">
-                <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 1 }}>
-                    {data.period.displayLabel.toUpperCase()}
-                </Text>
+            <Box row align="center" justify="center" mb="md">
+                <View style={[styles.periodBadge, { backgroundColor: theme.colors.budgetAccentLight }]}>
+                    <Ionicons name="calendar-outline" size={14} color={theme.colors.budgetAccent} />
+                    <Text
+                        variant="caption"
+                        weight="bold"
+                        style={{ color: theme.colors.budgetAccent, marginLeft: 4, letterSpacing: 0.5 }}
+                    >
+                        {data.period.displayLabel.toUpperCase()}
+                    </Text>
+                </View>
             </Box>
 
             {/* Income Baseline */}
-            <Box row align="center" justify="center" mb="md">
+            <Box row align="center" justify="center" mb="lg">
                 <Box align="center">
-                    <Text variant="caption" color="tertiary">Monthly Income</Text>
-                    <Box row align="center" style={{ gap: 6 }}>
+                    <Text variant="caption" color="tertiary" style={{ marginBottom: 2 }}>Monthly Income</Text>
+                    <Pressable onPress={onEditIncome} style={styles.incomeRow}>
                         <Text variant="title" weight="bold" color="textHeading">
                             {formatCurrency(income)}
                         </Text>
                         {onEditIncome && (
-                            <Pressable onPress={onEditIncome} hitSlop={8}>
-                                <Ionicons name="pencil-outline" size={16} color={theme.colors.textBody} />
-                            </Pressable>
+                            <View style={[styles.editBadge, { backgroundColor: theme.colors.budgetAccentLight }]}>
+                                <Ionicons name="pencil" size={12} color={theme.colors.budgetAccent} />
+                            </View>
                         )}
-                    </Box>
+                    </Pressable>
                 </Box>
             </Box>
 
-            {/* 50/30/20 Segmented Bar */}
+            {/* 50/30/20 Segmented Bar — thicker for visual impact */}
             <Box mb="md">
                 <Box row style={styles.segmentedBar}>
                     {/* Needs segment */}
@@ -76,8 +82,8 @@ export default function BudgetOverviewCard({ data, onEditIncome }: BudgetOvervie
                         {
                             width: needsWidth as any,
                             backgroundColor: theme.colors.budgetCalm,
-                            borderTopLeftRadius: 6,
-                            borderBottomLeftRadius: 6,
+                            borderTopLeftRadius: 10,
+                            borderBottomLeftRadius: 10,
                         },
                     ]} />
                     {/* Wants segment */}
@@ -94,8 +100,8 @@ export default function BudgetOverviewCard({ data, onEditIncome }: BudgetOvervie
                         {
                             width: savingsWidth as any,
                             backgroundColor: theme.colors.budgetSaved,
-                            borderTopRightRadius: 6,
-                            borderBottomRightRadius: 6,
+                            borderTopRightRadius: 10,
+                            borderBottomRightRadius: 10,
                         },
                     ]} />
                 </Box>
@@ -142,9 +148,28 @@ const styles = StyleSheet.create({
         shadowRadius: 12,
         elevation: 3,
     },
+    periodBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 12,
+        paddingVertical: 5,
+        borderRadius: 16,
+    },
+    incomeRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    editBadge: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     segmentedBar: {
-        height: 12,
-        borderRadius: 6,
+        height: 18,
+        borderRadius: 10,
         overflow: 'hidden',
     },
     segment: {

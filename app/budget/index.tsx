@@ -26,10 +26,6 @@ export default function BudgetScreen() {
                 align="center"
                 px="lg"
                 py="md"
-                style={{
-                    borderBottomWidth: 1,
-                    borderBottomColor: theme.colors.border,
-                }}
             >
                 <Pressable onPress={() => router.back()} hitSlop={8}>
                     <Ionicons name="arrow-back" size={24} color={theme.colors.textHeading} />

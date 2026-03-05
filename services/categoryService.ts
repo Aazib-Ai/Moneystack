@@ -317,7 +317,9 @@ class CategoryService {
         const db = database.getDb();
 
         for (const def of defaults) {
-            const id = this.generateId();
+            // Use deterministic IDs matching the backend seedCategories pattern.
+            // This prevents duplicates when both local and remote seeding happen.
+            const id = `default-${def.name.toLowerCase().replace(/\s+/g, '-')}`;
             db.executeSync(
                 `INSERT INTO categories (
           id, name, type, icon, color, budget_rule, is_money_dial,
