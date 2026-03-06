@@ -17,7 +17,7 @@ import {
 } from '@/types/loan';
 import * as Crypto from 'expo-crypto';
 import { database } from './database';
-import { calculateEMI, computeLoanSummary } from './loanCalculations';
+import { calculateEMI, calculateRemainingTerm, computeLoanSummary } from './loanCalculations';
 
 class LoanService {
     // Generate UUID v4
@@ -26,7 +26,7 @@ class LoanService {
     }
 
     /**
-     * Create a new loan with auto-computed EMI
+     * Create a new loan with auto-computed EMI or derived term
      */
     async createLoan(input: CreateLoanInput): Promise<Loan> {
         await database.waitForReady();
@@ -34,14 +34,22 @@ class LoanService {
         const now = Date.now();
         const id = this.generateId();
 
-        // Compute EMI (user can override with knownEMI)
-        const emi = input.knownEMI || calculateEMI(input.principal, input.interestRate, input.termMonths);
+        let emi = input.knownEMI || 0;
+        let termMonths = input.termMonths;
+
+        if (emi > 0 && termMonths === 0) {
+            // Derive remaining term for existing loan based on Balance (passed as principal), APR, and EMI
+            termMonths = calculateRemainingTerm(input.principal, input.interestRate, emi);
+        } else if (emi === 0 && termMonths > 0) {
+            // Standard new loan calculation
+            emi = calculateEMI(input.principal, input.interestRate, termMonths);
+        }
 
         const loan: Loan = {
             id,
             principal: input.principal,
             interestRate: input.interestRate,
-            termMonths: input.termMonths,
+            termMonths,
             emi,
             name: input.name || 'Loan',
             startDate: input.startDate || now,

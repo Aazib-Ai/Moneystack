@@ -23,7 +23,7 @@ export default function EmptyLoanState({ onAddLoan }: EmptyLoanStateProps) {
                 center
                 style={[
                     styles.iconContainer,
-                    { backgroundColor: theme.colors.loanAccentLight },
+                    { backgroundColor: (theme.colors.primary + '20') },
                 ]}
             >
                 <Text style={{ fontSize: 48 }}>💰</Text>

@@ -1,28 +1,44 @@
 /**
- * Goal Card
+ * Goal Card (Bento Box Edition)
  * 
  * Individual goal card shown in the goals overview.
- * Displays name, icon, progress bar, funded/target amounts, status badge,
- * timeline hint, and funding source pill.
- * Mirrors LoanCard.tsx pattern.
+ * Supports compact and full-width layouts for masonry grid.
+ * Includes fluid Reanimated progress bar and Haptics.
  */
 
 import { Box, Text } from '@/components/ui';
 import { GoalWithProgress } from '@/types/goal';
-import React from 'react';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import Animated, {
+    Easing,
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming
+} from 'react-native-reanimated';
 import { useUnistyles } from 'react-native-unistyles';
 
 interface GoalCardProps {
     goal: GoalWithProgress;
     onPress: (goal: GoalWithProgress) => void;
+    isCompact?: boolean;
 }
 
-export default function GoalCard({ goal, onPress }: GoalCardProps) {
+export default function GoalCard({ goal, onPress, isCompact = false }: GoalCardProps) {
     const { theme } = useUnistyles();
+    const progressWidth = useSharedValue(0);
+
+    useEffect(() => {
+        // Animate the progress bar when the component mounts or updates
+        progressWidth.value = withTiming(Math.min(100, goal.progressPercent), {
+            duration: 1200,
+            easing: Easing.out(Easing.cubic),
+        });
+    }, [goal.progressPercent]);
 
     const formatCurrency = (amount: number) => {
-        return `PKR ${Math.round(amount).toLocaleString()}`;
+        return `RS ${Math.round(amount).toLocaleString()}`;
     };
 
     const getStatusColor = () => {
@@ -33,206 +49,189 @@ export default function GoalCard({ goal, onPress }: GoalCardProps) {
         }
     };
 
-    const getStatusLabel = () => {
-        switch (goal.pacingStatus) {
-            case 'ahead': return 'Ahead';
-            case 'on_track': return 'On Track';
-            case 'behind': return 'Behind';
-        }
-    };
-
     const getTimelineHint = () => {
         if (!goal.targetDate) return 'No deadline';
         if (goal.remainingMonths <= 0) return 'Past due';
-        if (goal.remainingMonths === 1) return '1 month left';
-        return `${goal.remainingMonths} months left`;
+        if (goal.remainingMonths === 1) return '1 mo left';
+        return `${goal.remainingMonths} mo left`;
     };
 
     const getProgressBarColor = () => {
         if (goal.status === 'completed') return theme.colors.goalCompleted;
-        return theme.colors.goalAccent;
+        return theme.colors.primary;
     };
 
-    const sourcePill = goal.type === 'savings'
-        ? `${goal.fundingSourceName} (envelope)`
-        : goal.fundingSourceName;
+    const handlePress = () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress(goal);
+    };
+
+    const animatedProgressStyle = useAnimatedStyle(() => {
+        return {
+            width: `${progressWidth.value}%`,
+        };
+    });
+
+    const isCompleted = goal.status === 'completed';
 
     return (
         <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => onPress(goal)}
+            activeOpacity={0.8}
+            onPress={handlePress}
+            style={styles.touchable}
         >
             <Box
                 p="lg"
-                mb="sm"
-                mx="md"
                 bg="surface"
                 style={[
                     styles.card,
                     {
                         borderRadius: theme.radii.card,
-                        shadowColor: theme.colors.shadow,
+                        borderColor: theme.colors.border,
+                        borderWidth: 1,
+                        minHeight: isCompact ? 180 : 160,
+                        justifyContent: 'space-between',
                     },
                 ]}
             >
-                {/* Top row: Icon + Name + Status Badge */}
-                <Box row align="center" mb="sm">
-                    <Box
-                        center
-                        style={[
-                            styles.iconBox,
-                            { backgroundColor: theme.colors.goalAccentLight },
-                        ]}
-                    >
-                        <Text style={{ fontSize: 22 }}>{goal.icon || '🎯'}</Text>
+                <Box>
+                    {/* Top Header */}
+                    <Box row align="center" justify="space-between" mb="sm">
+                        <Box
+                            center
+                            style={[
+                                styles.iconBox,
+                                { backgroundColor: (isCompleted ? theme.colors.goalCompleted : theme.colors.primary) + '15' },
+                            ]}
+                        >
+                            <Text style={{ fontSize: 24 }}>{goal.icon || '🎯'}</Text>
+                        </Box>
+
+                        {/* Status Chip */}
+                        {goal.status === 'active' && goal.targetDate && (
+                            <Box
+                                style={[
+                                    styles.statusBadge,
+                                    { backgroundColor: getStatusColor() + '15' },
+                                ]}
+                            >
+                                <View style={[styles.statusDot, { backgroundColor: getStatusColor() }]} />
+                                <Text
+                                    variant="caption"
+                                    weight="bold"
+                                    style={{ color: getStatusColor(), marginLeft: 4, fontSize: 10 }}
+                                >
+                                    {goal.pacingStatus === 'on_track' ? 'ON TRACK' : goal.pacingStatus.toUpperCase()}
+                                </Text>
+                            </Box>
+                        )}
+                        {isCompleted && (
+                            <Box
+                                style={[
+                                    styles.statusBadge,
+                                    { backgroundColor: theme.colors.goalCompleted + '15' },
+                                ]}
+                            >
+                                <Text
+                                    variant="caption"
+                                    weight="bold"
+                                    style={{ color: theme.colors.goalCompleted, fontSize: 10 }}
+                                >
+                                    ✓ DONE
+                                </Text>
+                            </Box>
+                        )}
                     </Box>
 
-                    <Box flex={1} ml="md">
-                        <Box row align="center">
-                            <Text variant="subheading" weight="bold" color="textHeading" style={{ flex: 1 }}>
-                                {goal.name}
-                            </Text>
-                            {goal.status === 'active' && goal.targetDate && (
-                                <Box
-                                    style={[
-                                        styles.statusBadge,
-                                        { backgroundColor: getStatusColor() + '20' },
-                                    ]}
-                                >
-                                    <Text
-                                        variant="caption"
-                                        weight="bold"
-                                        style={{ color: getStatusColor() }}
-                                    >
-                                        {getStatusLabel()}
-                                    </Text>
-                                </Box>
-                            )}
-                            {goal.status === 'completed' && (
-                                <Box
-                                    style={[
-                                        styles.statusBadge,
-                                        { backgroundColor: theme.colors.goalCompleted + '20' },
-                                    ]}
-                                >
-                                    <Text
-                                        variant="caption"
-                                        weight="bold"
-                                        style={{ color: theme.colors.goalCompleted }}
-                                    >
-                                        ✓ Done
-                                    </Text>
-                                </Box>
-                            )}
-                        </Box>
-                        <Text variant="caption" color="tertiary">{sourcePill}</Text>
-                    </Box>
+                    {/* Name & Target */}
+                    <Text variant="subheading" weight="bold" color="textHeading" numberOfLines={1}>
+                        {goal.name}
+                    </Text>
+                    <Text variant="caption" color="tertiary" mt="xxs">
+                        Target: {formatCurrency(goal.targetAmount)}
+                    </Text>
                 </Box>
 
-                {/* Amounts row */}
-                <Box row justify="space-between" mb="md">
-                    <Box>
-                        <Text variant="caption" color="tertiary">
-                            {goal.type === 'savings' ? 'Saved' : 'Paid Off'}
-                        </Text>
-                        <Text variant="subheading" weight="bold" color="textHeading">
+                {/* Progress & Bottom Area */}
+                <Box mt="md">
+                    <Box row align="flex-end" justify="space-between" mb="xs">
+                        <Text variant="body" weight="bold" color="textHeading">
                             {formatCurrency(goal.fundedAmount)}
                         </Text>
+                        {!isCompact && (
+                            <Text variant="caption" weight="medium" color="tertiary">
+                                {goal.progressPercent.toFixed(0)}%
+                            </Text>
+                        )}
                     </Box>
-                    <Box style={styles.rightAlign}>
-                        <Text variant="caption" color="tertiary">Target</Text>
-                        <Text variant="subheading" weight="semibold" color="textHeading">
-                            {formatCurrency(goal.targetAmount)}
-                        </Text>
-                    </Box>
-                </Box>
 
-                {/* Progress bar */}
-                <Box mb="sm">
-                    <Box row justify="space-between" mb="xs">
-                        <Text variant="caption" color="tertiary">
-                            {goal.progressPercent}% funded
-                        </Text>
-                        <Text variant="caption" color="tertiary">
-                            {getTimelineHint()}
-                        </Text>
-                    </Box>
                     <Box
                         style={[
                             styles.progressTrack,
                             { backgroundColor: theme.colors.border },
                         ]}
                     >
-                        <View
+                        <Animated.View
                             style={[
                                 styles.progressFill,
-                                {
-                                    backgroundColor: getProgressBarColor(),
-                                    width: `${Math.min(100, goal.progressPercent)}%`,
-                                },
+                                { backgroundColor: getProgressBarColor() },
+                                animatedProgressStyle,
                             ]}
                         />
                     </Box>
-                </Box>
 
-                {/* Required monthly (if has target date and is active) */}
-                {goal.status === 'active' && goal.targetDate && goal.requiredMonthly > 0 && (
-                    <Box
-                        row
-                        align="center"
-                        style={[
-                            styles.pacePill,
-                            { backgroundColor: theme.colors.goalAccentLight },
-                        ]}
-                    >
-                        <Text style={{ fontSize: 12, marginRight: 4 }}>📅</Text>
-                        <Text
-                            variant="caption"
-                            weight="semibold"
-                            style={{ color: theme.colors.goalAccent }}
-                        >
-                            {formatCurrency(Math.round(goal.requiredMonthly))}/month to stay on track
+                    <Box row justify="space-between" mt="sm">
+                        <Text variant="caption" color="tertiary" style={{ fontSize: 11 }}>
+                            {getTimelineHint()}
                         </Text>
+                        {isCompact && (
+                            <Text variant="caption" weight="medium" color="tertiary" style={{ fontSize: 11 }}>
+                                {goal.progressPercent.toFixed(0)}%
+                            </Text>
+                        )}
                     </Box>
-                )}
+                </Box>
             </Box>
         </TouchableOpacity>
     );
 }
 
 const styles = StyleSheet.create({
+    touchable: {
+        flex: 1,
+    },
     card: {
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
+        flex: 1,
+        // Using light border instead of heavy shadows for Bento look
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.03,
+        shadowRadius: 10,
         elevation: 2,
     },
     iconBox: {
-        width: 44,
-        height: 44,
-        borderRadius: 14,
+        width: 48,
+        height: 48,
+        borderRadius: 16,
     },
     statusBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
         paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 8,
+        paddingVertical: 4,
+        borderRadius: 12,
     },
-    rightAlign: {
-        alignItems: 'flex-end',
-    },
-    progressTrack: {
+    statusDot: {
+        width: 6,
         height: 6,
         borderRadius: 3,
+    },
+    progressTrack: {
+        height: 8,
+        borderRadius: 4,
         overflow: 'hidden',
     },
     progressFill: {
         height: '100%',
-        borderRadius: 3,
-    },
-    pacePill: {
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 8,
-        alignSelf: 'flex-start',
+        borderRadius: 4,
     },
 });

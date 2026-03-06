@@ -165,6 +165,7 @@ class DatabaseService {
     if (currentVersion < 7) this.migrateToV7();
     if (currentVersion < 8) this.migrateToV8();
     if (currentVersion < 9) this.migrateToV9();
+    if (currentVersion < 10) this.migrateToV10();
   }
 
   private migrateToV1(): void {
@@ -600,6 +601,16 @@ class DatabaseService {
 
     this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [9, Date.now()]);
     console.log('Migration V9 completed (budget_config, budget_periods, category_budget_settings, bills, category_budget_period_states, budget_suggestion_candidates)');
+  }
+
+  private migrateToV10(): void {
+    // Add lifecycle tracking fields to assets table
+    this.db!.executeSync(`ALTER TABLE assets ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'sold', 'archived', 'lost'))`);
+    this.db!.executeSync(`ALTER TABLE assets ADD COLUMN sold_price REAL`);
+    this.db!.executeSync(`CREATE INDEX IF NOT EXISTS idx_assets_status ON assets(status)`);
+
+    this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [10, Date.now()]);
+    console.log('Migration V10 completed (added status and sold_price to assets)');
   }
 
   isReady(): boolean {

@@ -149,7 +149,7 @@ export default function PacingChart({ goal }: PacingChartProps) {
                             style={[
                                 styles.timeFill,
                                 {
-                                    backgroundColor: theme.colors.goalAccent + '40',
+                                    backgroundColor: theme.colors.primary + '40',
                                     width: `${Math.min(100, chartData.nowPercent)}%`,
                                 },
                             ]}

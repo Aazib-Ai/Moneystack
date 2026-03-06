@@ -39,6 +39,34 @@ export function calculateEMI(principal: number, annualRate: number, termMonths: 
 }
 
 /**
+ * Calculates how many months remain to pay off a loan from the current balance.
+ * Uses the standard amortization formula solved for n:
+ * n = -log(1 - (r * P) / A) / log(1 + r)
+ * where r = monthly interest rate, P = principal, A = monthly payment (EMI)
+ */
+export const calculateRemainingTerm = (
+    balance: number,
+    annualInterestRate: number,
+    monthlyEmi: number
+): number => {
+    if (annualInterestRate <= 0) {
+        return Math.ceil(balance / monthlyEmi);
+    }
+
+    const monthlyRate = annualInterestRate / 100 / 12;
+
+    // Check if the EMI is enough to cover the interest
+    if (monthlyEmi <= balance * monthlyRate) {
+        return Infinity; // Loan will never be paid off (or >999 essentially)
+    }
+
+    const value = 1 - (balance * monthlyRate) / monthlyEmi;
+    const months = -Math.log(value) / Math.log(1 + monthlyRate);
+
+    return Math.ceil(months);
+};
+
+/**
  * Generate a full amortization schedule for a loan.
  * If actual payments are provided, the schedule adjusts forward from them.
  */

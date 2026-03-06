@@ -8,7 +8,7 @@
 
 import { Box, Text } from '@/components/ui';
 import { useAssets } from '@/hooks/useAssets';
-import { AssetWithSummary, LiquidityLevel } from '@/types/asset';
+import { AssetWithSummary } from '@/types/asset';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -18,7 +18,7 @@ import AssetCard from './AssetCard';
 import AssetDetailSheet from './AssetDetailSheet';
 import EmptyAssetState from './EmptyAssetState';
 
-type LiquidityFilter = 'all' | LiquidityLevel;
+type AssetViewFilter = 'active' | 'sold' | 'archived';
 
 export default function AssetOverview() {
     const { theme } = useUnistyles();
@@ -27,18 +27,16 @@ export default function AssetOverview() {
     const [addSheetVisible, setAddSheetVisible] = useState(false);
     const [detailSheetVisible, setDetailSheetVisible] = useState(false);
     const [selectedAsset, setSelectedAsset] = useState<AssetWithSummary | null>(null);
-    const [liquidityFilter, setLiquidityFilter] = useState<LiquidityFilter>('all');
+    const [liquidityFilter, setLiquidityFilter] = useState<AssetViewFilter>('active');
 
-    const filters: { id: LiquidityFilter; label: string }[] = [
-        { id: 'all', label: 'All' },
-        { id: 'liquid', label: 'Liquid' },
-        { id: 'semi_liquid', label: 'Semi-liquid' },
-        { id: 'illiquid', label: 'Illiquid' },
+    const filters: { id: AssetViewFilter; label: string }[] = [
+        { id: 'active', label: 'Active' },
+        { id: 'sold', label: 'Sold/Past' },
+        { id: 'archived', label: 'Archived' },
     ];
 
     const filteredAssets = useMemo(() => {
-        if (liquidityFilter === 'all') return assets;
-        return assets.filter(a => a.liquidityLevel === liquidityFilter);
+        return assets.filter(a => (a.status || 'active') === liquidityFilter);
     }, [assets, liquidityFilter]);
 
     const groupedAssets = useMemo(() => {
@@ -67,7 +65,7 @@ export default function AssetOverview() {
     if (isLoading) {
         return (
             <Box center p="xxl">
-                <ActivityIndicator size="large" color={theme.colors.assetAccent} />
+                <ActivityIndicator size="large" color={theme.colors.primary} />
             </Box>
         );
     }
@@ -86,26 +84,34 @@ export default function AssetOverview() {
     }
 
     const summary = netWorthSummary;
-    const totalDisplayed = liquidityFilter === 'all'
-        ? (summary?.totalAssets || 0)
-        : filteredAssets.reduce((sum, a) => sum + a.currentValue, 0);
+    const totalDisplayed = liquidityFilter === 'active'
+        ? (summary?.totalNetWorth || 0)
+        : filteredAssets.reduce((sum, a) => sum + (a.soldPrice || a.currentValue), 0);
 
     return (
         <>
             {/* Net Worth Summary Card */}
             <Box
-                p="lg"
+                p="xl"
                 mx="md"
                 mt="md"
                 bg="surface"
-                style={[styles.summaryCard, { borderRadius: theme.radii.card, shadowColor: theme.colors.shadow }]}
+                style={[
+                    styles.summaryCard,
+                    {
+                        borderRadius: theme.radii.card,
+                        shadowColor: theme.colors.shadow,
+                        borderWidth: 1,
+                        borderColor: theme.colors.border,
+                    }
+                ]}
             >
                 <Box row justify="space-between" align="center">
                     <Box>
-                        <Text variant="caption" color="tertiary" style={{ letterSpacing: 0.5 }}>
-                            {liquidityFilter === 'all' ? 'TOTAL ASSETS' : `${filters.find(f => f.id === liquidityFilter)?.label?.toUpperCase()} ASSETS`}
+                        <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 1, marginBottom: 4 }}>
+                            {liquidityFilter === 'active' ? 'NET EQUITY (ASSETS - LOANS)' : `${filters.find(f => f.id === liquidityFilter)?.label?.toUpperCase()} VALUE`}
                         </Text>
-                        <Text variant="title" weight="bold" color="textHeading">
+                        <Text variant="display" weight="bold" color="textHeading">
                             {formatCurrency(totalDisplayed)}
                         </Text>
                     </Box>
@@ -119,14 +125,16 @@ export default function AssetOverview() {
                 </Box>
 
                 {/* Liquid vs Tied Up subtext */}
-                {liquidityFilter === 'all' && summary && (
-                    <Box row mt="sm">
-                        <Text variant="caption" color="tertiary">
-                            Liquid: {formatCurrency(summary.liquidAssets)}
-                        </Text>
-                        <Text variant="caption" color="tertiary" ml="md">
-                            Tied up: {formatCurrency(summary.investmentAssets + summary.physicalAssets)}
-                        </Text>
+                {liquidityFilter === 'active' && summary && (
+                    <Box row mt="md" justify="space-between">
+                        <Box>
+                            <Text variant="caption" color="tertiary" mb="xs">Gross Assets</Text>
+                            <Text variant="body" weight="bold" color="textHeading">{formatCurrency(summary.totalAssets)}</Text>
+                        </Box>
+                        <Box style={{ alignItems: 'flex-end' }}>
+                            <Text variant="caption" color="tertiary" mb="xs">Total Liabilities</Text>
+                            <Text variant="body" weight="bold" color="expense">{formatCurrency(summary.totalLiabilities)}</Text>
+                        </Box>
                     </Box>
                 )}
             </Box>
@@ -143,8 +151,8 @@ export default function AssetOverview() {
                             style={[
                                 styles.filterPill,
                                 {
-                                    backgroundColor: isActive ? theme.colors.assetAccent : theme.colors.surface,
-                                    borderColor: isActive ? theme.colors.assetAccent : theme.colors.border,
+                                    backgroundColor: isActive ? theme.colors.primary : theme.colors.surface,
+                                    borderColor: isActive ? theme.colors.primary : theme.colors.border,
                                 },
                             ]}
                         >
@@ -164,55 +172,64 @@ export default function AssetOverview() {
             </Box>
 
             {/* Category Breakdown */}
-            {liquidityFilter === 'all' && summary && summary.totalAssets > 0 && (
-                <Box mx="md" mt="md" p="lg" bg="surface" style={{ borderRadius: theme.radii.card }}>
-                    <Text variant="caption" weight="bold" color="textHeading" mb="sm">BREAKDOWN</Text>
+            {liquidityFilter === 'active' && summary && summary.totalAssets > 0 && (
+                <Box mx="md" mt="lg" p="lg" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
+                    <Text variant="caption" weight="bold" color="tertiary" mb="md" style={{ letterSpacing: 0.5 }}>
+                        PORTFOLIO BREAKDOWN
+                    </Text>
 
-                    {/* Liquid */}
-                    <Box mb="sm">
-                        <Box row justify="space-between" mb="xs">
-                            <Text variant="caption" color="tertiary">💧 Liquid</Text>
-                            <Text variant="caption" weight="semibold" color="textHeading">
-                                {formatCurrency(summary.liquidAssets)} ({Math.round((summary.liquidAssets / summary.totalAssets) * 100)}%)
-                            </Text>
-                        </Box>
-                        <Box style={[styles.progressTrack, { backgroundColor: theme.colors.border }]}>
-                            <View style={[styles.progressFill, {
-                                backgroundColor: theme.colors.assetLiquid,
-                                width: `${Math.round((summary.liquidAssets / summary.totalAssets) * 100)}%`,
+                    {/* Unified Progress Bar */}
+                    <Box style={[styles.unifiedTrack, { backgroundColor: theme.colors.border }]} mb="md">
+                        {summary.liquidAssets > 0 && (
+                            <View style={[styles.unifiedFill, {
+                                backgroundColor: theme.colors.primary,
+                                width: `${(summary.liquidAssets / summary.totalAssets) * 100}%`
                             }]} />
-                        </Box>
+                        )}
+                        {summary.investmentAssets > 0 && (
+                            <View style={[styles.unifiedFill, {
+                                backgroundColor: theme.colors.secondary,
+                                width: `${(summary.investmentAssets / summary.totalAssets) * 100}%`
+                            }]} />
+                        )}
+                        {summary.physicalAssets > 0 && (
+                            <View style={[styles.unifiedFill, {
+                                backgroundColor: theme.colors.tertiary,
+                                width: `${(summary.physicalAssets / summary.totalAssets) * 100}%`
+                            }]} />
+                        )}
                     </Box>
 
-                    {/* Investment */}
-                    <Box mb="sm">
-                        <Box row justify="space-between" mb="xs">
-                            <Text variant="caption" color="tertiary">📈 Investments</Text>
-                            <Text variant="caption" weight="semibold" color="textHeading">
-                                {formatCurrency(summary.investmentAssets)} ({Math.round((summary.investmentAssets / summary.totalAssets) * 100)}%)
+                    {/* Legend */}
+                    <Box row justify="space-between">
+                        <Box style={{ flex: 1 }}>
+                            <Box row align="center" mb="xs">
+                                <View style={[styles.legendDot, { backgroundColor: theme.colors.primary }]} />
+                                <Text variant="caption" weight="medium" color="tertiary" ml="xs">Liquid</Text>
+                            </Box>
+                            <Text variant="caption" weight="bold" color="textHeading">
+                                {Math.round((summary.liquidAssets / summary.totalAssets) * 100)}%
                             </Text>
                         </Box>
-                        <Box style={[styles.progressTrack, { backgroundColor: theme.colors.border }]}>
-                            <View style={[styles.progressFill, {
-                                backgroundColor: theme.colors.assetAccent,
-                                width: `${Math.round((summary.investmentAssets / summary.totalAssets) * 100)}%`,
-                            }]} />
-                        </Box>
-                    </Box>
 
-                    {/* Physical */}
-                    <Box mb="xs">
-                        <Box row justify="space-between" mb="xs">
-                            <Text variant="caption" color="tertiary">🏠 Physical</Text>
-                            <Text variant="caption" weight="semibold" color="textHeading">
-                                {formatCurrency(summary.physicalAssets)} ({Math.round((summary.physicalAssets / summary.totalAssets) * 100)}%)
+                        <Box style={{ flex: 1, alignItems: 'center' }}>
+                            <Box row align="center" mb="xs">
+                                <View style={[styles.legendDot, { backgroundColor: theme.colors.secondary }]} />
+                                <Text variant="caption" weight="medium" color="tertiary" ml="xs">Invest.</Text>
+                            </Box>
+                            <Text variant="caption" weight="bold" color="textHeading">
+                                {Math.round((summary.investmentAssets / summary.totalAssets) * 100)}%
                             </Text>
                         </Box>
-                        <Box style={[styles.progressTrack, { backgroundColor: theme.colors.border }]}>
-                            <View style={[styles.progressFill, {
-                                backgroundColor: theme.colors.assetPhysical,
-                                width: `${Math.round((summary.physicalAssets / summary.totalAssets) * 100)}%`,
-                            }]} />
+
+                        <Box style={{ flex: 1, alignItems: 'flex-end' }}>
+                            <Box row align="center" mb="xs">
+                                <View style={[styles.legendDot, { backgroundColor: theme.colors.tertiary }]} />
+                                <Text variant="caption" weight="medium" color="tertiary" ml="xs">Physical</Text>
+                            </Box>
+                            <Text variant="caption" weight="bold" color="textHeading">
+                                {Math.round((summary.physicalAssets / summary.totalAssets) * 100)}%
+                            </Text>
                         </Box>
                     </Box>
                 </Box>
@@ -253,7 +270,7 @@ export default function AssetOverview() {
             {filteredAssets.length === 0 && (
                 <Box center p="xxl">
                     <Text color="tertiary" center>
-                        No {liquidityFilter !== 'all' ? liquidityFilter.replace('_', '-') : ''} assets found.
+                        No {liquidityFilter} assets found.
                     </Text>
                 </Box>
             )}
@@ -299,17 +316,22 @@ const styles = StyleSheet.create({
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        paddingVertical: 8,
-        borderRadius: 20,
+        paddingVertical: 10,
+        borderRadius: 12,
         borderWidth: 1,
     },
-    progressTrack: {
-        height: 6,
-        borderRadius: 3,
+    unifiedTrack: {
+        height: 12,
+        borderRadius: 6,
         overflow: 'hidden',
+        flexDirection: 'row',
     },
-    progressFill: {
+    unifiedFill: {
         height: '100%',
-        borderRadius: 3,
+    },
+    legendDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
     },
 });

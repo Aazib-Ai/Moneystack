@@ -9,6 +9,7 @@
 import { Box, Text } from '@/components/ui';
 import { GoalWithProgress, UpdateGoalInput } from '@/types/goal';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import React, { useState } from 'react';
 import {
     Alert,
@@ -55,7 +56,7 @@ export default function GoalDetailSheet({
     if (!goal) return null;
 
     const formatCurrency = (amount: number) => {
-        return `PKR ${Math.round(amount).toLocaleString()}`;
+        return `RS ${Math.round(amount).toLocaleString()}`;
     };
 
     const getStatusColor = () => {
@@ -80,6 +81,7 @@ export default function GoalDetailSheet({
     };
 
     const handleDelete = () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         Alert.alert(
             'Delete Goal?',
             `"${goal.name}" will be removed. This won't affect your accounts or loans.`,
@@ -97,11 +99,13 @@ export default function GoalDetailSheet({
     };
 
     const handleComplete = async () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         await onComplete(goal.id);
         onClose();
     };
 
     const handleArchive = async () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         await onArchive(goal.id);
         onClose();
     };
@@ -109,9 +113,12 @@ export default function GoalDetailSheet({
     const handleAllocationSave = async () => {
         const amount = parseFloat(newAllocation);
         if (!isNaN(amount) && amount >= 0 && onSetAllocation) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             await onSetAllocation(goal.id, goal.fundingSourceId, amount);
             setEditingAllocation(false);
             setNewAllocation('');
+        } else {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         }
     };
 
@@ -140,7 +147,7 @@ export default function GoalDetailSheet({
                         <Box center px="md" mt="md" mb="lg">
                             <Box
                                 center
-                                style={[styles.heroIcon, { backgroundColor: theme.colors.goalAccentLight }]}
+                                style={[styles.heroIcon, { backgroundColor: theme.colors.primary + '15' }]}
                             >
                                 <Text style={{ fontSize: 40 }}>{goal.icon || '🎯'}</Text>
                             </Box>
@@ -272,7 +279,7 @@ export default function GoalDetailSheet({
                                             setEditingAllocation(true);
                                             setNewAllocation(Math.round(goal.allocationAmount || 0).toString());
                                         }}>
-                                            <Text variant="caption" weight="bold" style={{ color: theme.colors.goalAccent }}>
+                                            <Text variant="caption" weight="bold" style={{ color: theme.colors.primary }}>
                                                 Adjust
                                             </Text>
                                         </TouchableOpacity>
@@ -300,7 +307,7 @@ export default function GoalDetailSheet({
                                         />
                                         <TouchableOpacity
                                             onPress={handleAllocationSave}
-                                            style={[styles.allocBtn, { backgroundColor: theme.colors.goalAccent }]}
+                                            style={[styles.allocBtn, { backgroundColor: theme.colors.primary }]}
                                         >
                                             <Text variant="caption" weight="bold" style={{ color: theme.colors.inverseText }}>Save</Text>
                                         </TouchableOpacity>

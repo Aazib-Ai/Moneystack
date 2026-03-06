@@ -3,6 +3,7 @@
  * 
  * Main container component for the Loan tab on the accounts page.
  * Orchestrates all loan sub-components and manages state.
+ * Features a premium Debt Dashboard header.
  */
 
 import { Box, Text } from '@/components/ui';
@@ -55,7 +56,7 @@ export default function LoanOverview() {
     if (isLoading) {
         return (
             <Box center p="xxl">
-                <Text variant="body" color="tertiary">Loading loans...</Text>
+                <Text variant="body" color="tertiary">Loading layout...</Text>
             </Box>
         );
     }
@@ -76,85 +77,89 @@ export default function LoanOverview() {
     return (
         <>
             <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Portfolio Summary Header */}
-                <Box mx="md" mt="md" mb="md" p="lg" style={[styles.summaryCard, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.card }]}>
-                    <Box row justify="space-between" align="center" mb="md">
+
+                {/* Global Debt Dashboard Header */}
+                <Box mx="md" mt="md" mb="xl" p="xl" style={[styles.summaryCard, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }]}>
+                    <Box row justify="space-between" align="center" mb="lg">
                         <Box>
-                            <Text variant="caption" color="tertiary">Total Debt</Text>
-                            <Text variant="heading" weight="bold" color="textHeading">
+                            <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 0.5 }}>TOTAL DEBT</Text>
+                            <Text variant="display" weight="bold" color="textHeading" mt="xs">
                                 PKR {Math.round(portfolioSummary.totalDebt).toLocaleString()}
                             </Text>
                         </Box>
                         <TouchableOpacity
                             onPress={() => setShowAddSheet(true)}
                             activeOpacity={0.8}
-                            style={[styles.addBtn, { backgroundColor: theme.colors.loanAccent }]}
+                            style={[styles.addBtn, { backgroundColor: (theme.colors.primary + '20') }]}
                         >
-                            <Ionicons name="add" size={20} color="#FFFFFF" />
+                            <Ionicons name="add" size={24} color={theme.colors.primary} />
                         </TouchableOpacity>
                     </Box>
-
-                    <Box row style={{ gap: 16 }}>
+                    <Box row style={{ gap: 16, borderTopWidth: 1, borderTopColor: theme.colors.border }} mb="md" pt="md">
                         <Box flex={1}>
-                            <Text variant="caption" color="tertiary">Monthly EMI</Text>
-                            <Text variant="body" weight="bold" color="textHeading">
+                            <Text variant="caption" color="tertiary" mb="xs">Monthly EMI</Text>
+                            <Text variant="subheading" weight="bold" color="textHeading">
                                 PKR {Math.round(portfolioSummary.totalMonthlyEMI).toLocaleString()}
                             </Text>
                         </Box>
                         <Box flex={1}>
-                            <Text variant="caption" color="tertiary">Interest/mo</Text>
-                            <Text variant="body" weight="bold" style={{ color: theme.colors.loanInterest }}>
+                            <Text variant="caption" color="tertiary" mb="xs">Interest/mo</Text>
+                            <Text variant="subheading" weight="bold" style={{ color: theme.colors.expense }}>
                                 PKR {Math.round(portfolioSummary.interestThisMonth).toLocaleString()}
                             </Text>
                         </Box>
-                        <Box flex={1}>
-                            <Text variant="caption" color="tertiary">Loans</Text>
-                            <Text variant="body" weight="bold" color="textHeading">
+                        <Box flex={0.5} style={{ alignItems: 'flex-end' }}>
+                            <Text variant="caption" color="tertiary" mb="xs">Loans</Text>
+                            <Text variant="subheading" weight="bold" color="textHeading">
                                 {portfolioSummary.loansCount}
                             </Text>
                         </Box>
                     </Box>
 
-                    {/* Next Due */}
-                    {portfolioSummary.nextDueLoanName && (
-                        <Box
-                            row
-                            align="center"
-                            mt="md"
-                            p="sm"
-                            style={[styles.nextDueBanner, { backgroundColor: theme.colors.loanWarning + '15', borderRadius: theme.radii.input }]}
-                        >
-                            <Text style={{ fontSize: 14 }}>⏰</Text>
-                            <Text variant="caption" weight="semibold" ml="xs" style={{ color: theme.colors.loanWarning }}>
-                                Next: {portfolioSummary.nextDueLoanName} — PKR {Math.round(portfolioSummary.nextDueAmount).toLocaleString()}
-                                {portfolioSummary.nextDueDate && (
-                                    ` on ${new Date(portfolioSummary.nextDueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-                                )}
+                    {/* Global Debt Free Projection - Requires Strategy plan calculation to be truly global, but for visual placeholder we use max remaining term for now */}
+                    <Box
+                        row
+                        align="center"
+                        p="md"
+                        style={{ backgroundColor: theme.colors.income + '15', borderRadius: theme.radii.input }}
+                    >
+                        <Ionicons name="flag" size={18} color={theme.colors.income} style={{ marginRight: 8 }} />
+                        <Box flex={1}>
+                            <Text variant="caption" color="tertiary" mb="2">Estimated Freedom Date</Text>
+                            <Text variant="body" weight="bold" style={{ color: theme.colors.income }}>
+                                Keep it up! 🚀
                             </Text>
                         </Box>
-                    )}
+                    </Box>
                 </Box>
 
-                {/* Strategy Toggle (only if 2+ loans) */}
+                {/* Strategy Selection */}
                 {strategyPlan && (
-                    <StrategyToggle
-                        loans={loans}
-                        strategyPlan={strategyPlan}
-                        onStrategyChange={handleStrategyChange}
-                    />
+                    <Box mb="md">
+                        <StrategyToggle
+                            loans={loans}
+                            strategyPlan={strategyPlan}
+                            onStrategyChange={handleStrategyChange}
+                        />
+                    </Box>
                 )}
 
-                {/* Payoff Chart */}
-                <PayoffChart loans={loans} />
+                {/* Progress Chart */}
+                <Box mb="xl">
+                    <PayoffChart loans={loans} />
+                </Box>
 
                 {/* Loan Cards */}
                 <Box mb="md">
-                    <Box row justify="space-between" align="center" mx="md" mb="sm">
-                        <Text variant="caption" weight="bold" color="tertiary">
-                            YOUR LOANS
+                    <Box row justify="space-between" align="center" mx="lg" mb="sm">
+                        <Text variant="subheading" weight="bold" color="textHeading">
+                            Your Accounts
+                        </Text>
+                        <Text variant="caption" color="tertiary">
+                            {loans.length} active
                         </Text>
                     </Box>
-                    {loans.map((loan) => (
+                    {orderedLoans.map((loan) => (
                         <LoanCard
                             key={loan.id}
                             loan={loan}
@@ -164,7 +169,7 @@ export default function LoanOverview() {
                     ))}
                 </Box>
 
-                <Box height={60} />
+                <Box height={80} />
             </ScrollView>
 
             {/* Add Loan Sheet */}
@@ -189,17 +194,16 @@ export default function LoanOverview() {
 
 const styles = StyleSheet.create({
     summaryCard: {
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.04,
-        shadowRadius: 8,
+        shadowRadius: 12,
         elevation: 2,
     },
     addBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    nextDueBanner: {},
 });

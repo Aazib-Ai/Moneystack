@@ -24,7 +24,7 @@ export default function EmptyAssetState({ onAddAsset }: EmptyAssetStateProps) {
                 center
                 style={[
                     styles.iconContainer,
-                    { backgroundColor: theme.colors.assetAccentLight },
+                    { backgroundColor: theme.colors.primary + '15' },
                 ]}
             >
                 <Text style={{ fontSize: 48 }}>📊</Text>

@@ -45,7 +45,7 @@ export default function StrategyToggle({ loans, strategyPlan, onStrategyChange }
                     style={[
                         styles.toggleBtn,
                         strategyPlan.strategyMode === 'snowball' && {
-                            backgroundColor: theme.colors.loanAccent,
+                            backgroundColor: theme.colors.primary,
                         },
                     ]}
                 >
@@ -69,7 +69,7 @@ export default function StrategyToggle({ loans, strategyPlan, onStrategyChange }
                     style={[
                         styles.toggleBtn,
                         strategyPlan.strategyMode === 'avalanche' && {
-                            backgroundColor: theme.colors.loanAccent,
+                            backgroundColor: theme.colors.primary,
                         },
                     ]}
                 >
@@ -96,12 +96,12 @@ export default function StrategyToggle({ loans, strategyPlan, onStrategyChange }
                 style={[
                     styles.explanationBox,
                     {
-                        backgroundColor: theme.colors.loanAccentLight,
+                        backgroundColor: (theme.colors.primary + '20'),
                         borderRadius: theme.radii.input,
                     },
                 ]}
             >
-                <Text variant="caption" style={{ color: theme.colors.loanAccent }}>
+                <Text variant="caption" style={{ color: theme.colors.primary }}>
                     {strategyPlan.strategyMode === 'snowball'
                         ? '⛄ Snowball: Pay smallest balance first for faster wins.'
                         : '🏔️ Avalanche: Pay highest interest rate first to save the most money.'}
@@ -143,7 +143,7 @@ export default function StrategyToggle({ loans, strategyPlan, onStrategyChange }
                                 weight="semibold"
                                 style={{
                                     color: item.isTarget
-                                        ? theme.colors.loanAccent
+                                        ? theme.colors.primary
                                         : theme.colors.textHeading,
                                 }}
                             >

@@ -92,7 +92,7 @@ export default function PaymentLogSheet({ visible, loan, onClose, onSave }: Paym
                         <Text
                             variant="body"
                             weight="bold"
-                            style={{ color: canSave ? theme.colors.loanAccent : theme.colors.tertiary }}
+                            style={{ color: canSave ? theme.colors.primary : theme.colors.tertiary }}
                         >
                             Save
                         </Text>
@@ -138,10 +138,10 @@ export default function PaymentLogSheet({ visible, loan, onClose, onSave }: Paym
                                 onPress={() => setAmount(loan.emi.toString())}
                                 style={[
                                     styles.quickBtn,
-                                    { backgroundColor: theme.colors.loanAccentLight },
+                                    { backgroundColor: (theme.colors.primary + '20') },
                                 ]}
                             >
-                                <Text variant="caption" weight="bold" style={{ color: theme.colors.loanAccent }}>
+                                <Text variant="caption" weight="bold" style={{ color: theme.colors.primary }}>
                                     EMI ({Math.round(loan.emi).toLocaleString()})
                                 </Text>
                             </TouchableOpacity>
@@ -192,7 +192,7 @@ export default function PaymentLogSheet({ visible, loan, onClose, onSave }: Paym
                             testID="extra-payment-switch"
                             value={isExtra}
                             onValueChange={setIsExtra}
-                            trackColor={{ true: theme.colors.loanAccent }}
+                            trackColor={{ true: theme.colors.primary }}
                         />
                     </Box>
 

@@ -7,12 +7,13 @@
  * Mirrors LoanDetailSheet.tsx pattern.
  */
 
-import { Box, Text } from '@/components/ui';
+import { Box, Input, Text } from '@/components/ui';
+import { useLoans } from '@/hooks/useLoans';
 import {
     AddValuationInput,
     AssetValuation,
     AssetWithSummary,
-    UpdateAssetInput,
+    UpdateAssetInput
 } from '@/types/asset';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -23,8 +24,7 @@ import {
     Platform,
     ScrollView,
     StyleSheet,
-    TextInput,
-    TouchableOpacity,
+    TouchableOpacity
 } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
@@ -53,6 +53,11 @@ export default function AssetDetailSheet({
     const [newValue, setNewValue] = useState('');
     const [newNote, setNewNote] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+
+    // Advanced Management State
+    const { loans } = useLoans();
+    const [showSellDialog, setShowSellDialog] = useState(false);
+    const [soldPriceInput, setSoldPriceInput] = useState('');
 
     const loadValuations = useCallback(async () => {
         if (!asset) return;
@@ -130,6 +135,42 @@ export default function AssetDetailSheet({
         );
     };
 
+    const handleSellAsset = async () => {
+        const val = parseFloat(soldPriceInput);
+        if (isNaN(val)) return;
+        setIsSaving(true);
+        try {
+            await onUpdate(asset.id, {
+                status: 'sold',
+                soldPrice: val,
+                currentValue: val // The final value realized
+            });
+            setShowSellDialog(false);
+        } catch (error) {
+            console.error('Failed to sell asset:', error);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleRestoreAsset = async () => {
+        setIsSaving(true);
+        try {
+            await onUpdate(asset.id, {
+                status: 'active',
+                soldPrice: undefined
+            });
+        } catch (error) {
+            console.error('Failed to restore asset:', error);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const linkedLoan = asset.linkedLoanId ? loans.find(l => l.id === asset.linkedLoanId) : null;
+    const isInactive = asset.status !== 'active';
+    const netEquity = asset.currentValue - (linkedLoan?.remainingBalance || 0);
+
     const liquidityLabel: Record<string, string> = {
         liquid: 'Liquid',
         semi_liquid: 'Semi-liquid',
@@ -171,7 +212,7 @@ export default function AssetDetailSheet({
                     <Box center p="xl" bg="surface" mx="md" mt="md" style={{ borderRadius: theme.radii.card }}>
                         <Box
                             center
-                            style={[styles.heroIcon, { backgroundColor: theme.colors.assetAccentLight }]}
+                            style={[styles.heroIcon, { backgroundColor: theme.colors.primary + '15' }]}
                         >
                             <Text style={{ fontSize: 40 }}>{asset.icon}</Text>
                         </Box>
@@ -179,37 +220,42 @@ export default function AssetDetailSheet({
                             {asset.name}
                         </Text>
                         <Box row mt="xs">
-                            <Box style={[styles.tag, { backgroundColor: theme.colors.assetAccentLight }]}>
-                                <Text variant="caption" weight="semibold" style={{ color: theme.colors.assetAccent }}>
+                            <Box style={[styles.tag, { backgroundColor: theme.colors.primary + '15' }]}>
+                                <Text variant="caption" weight="semibold" style={{ color: theme.colors.primary }}>
                                     {categoryLabel[asset.category] || asset.type}
                                 </Text>
                             </Box>
-                            <Box style={[styles.tag, { backgroundColor: theme.colors.border, marginLeft: 6 }]}>
-                                <Text variant="caption" weight="semibold" color="tertiary">
-                                    {liquidityLabel[asset.liquidityLevel]}
-                                </Text>
-                            </Box>
+                            {isInactive && (
+                                <Box style={[styles.tag, { backgroundColor: theme.colors.border, marginLeft: 6 }]}>
+                                    <Text variant="caption" weight="bold" color="tertiary">
+                                        {asset.status.toUpperCase()}
+                                    </Text>
+                                </Box>
+                            )}
                         </Box>
 
                         {/* Big Value */}
                         <Text variant="display" weight="bold" color="textHeading" mt="lg">
-                            {formatCurrency(asset.currentValue)}
+                            {formatCurrency(isInactive && asset.soldPrice !== undefined ? asset.soldPrice : asset.currentValue)}
+                        </Text>
+                        <Text variant="caption" color="tertiary" mt="xs">
+                            {isInactive ? 'Realized Value' : 'Gross Value'}
                         </Text>
 
                         {/* Gain/Loss */}
                         {asset.costBasis > 0 && (
-                            <Box row align="center" mt="xs">
+                            <Box row align="center" mt="sm">
                                 <Ionicons
                                     name={isGain ? 'trending-up' : 'trending-down'}
                                     size={16}
-                                    color={isGain ? theme.colors.assetGain : theme.colors.assetLoss}
+                                    color={isGain ? theme.colors.income : theme.colors.expense}
                                 />
                                 <Text
                                     variant="body"
                                     weight="semibold"
                                     ml="xs"
                                     style={{
-                                        color: isGain ? theme.colors.assetGain : theme.colors.assetLoss,
+                                        color: isGain ? theme.colors.income : theme.colors.expense,
                                     }}
                                 >
                                     {isGain ? '+' : ''}{formatCurrency(asset.unrealizedGainLoss)} ({isGain ? '+' : ''}{asset.gainLossPercent.toFixed(1)}%)
@@ -218,24 +264,102 @@ export default function AssetDetailSheet({
                         )}
                     </Box>
 
+                    {/* Action Dashboard */}
+                    <Box px="md" mt="md">
+                        <Box row style={{ gap: 12 }}>
+                            {isInactive ? (
+                                <TouchableOpacity
+                                    onPress={handleRestoreAsset}
+                                    activeOpacity={0.7}
+                                    style={[styles.actionBtn, { backgroundColor: theme.colors.surface, flex: 1, borderColor: theme.colors.border, borderWidth: 1 }]}
+                                    disabled={isSaving}
+                                >
+                                    <Ionicons name="refresh" size={20} color={theme.colors.primary} />
+                                    <Text variant="caption" weight="bold" color="primary" mt="xs">Restore to Active</Text>
+                                </TouchableOpacity>
+                            ) : (
+                                <>
+                                    <TouchableOpacity
+                                        onPress={() => setShowSellDialog(true)}
+                                        activeOpacity={0.7}
+                                        style={[styles.actionBtn, { backgroundColor: theme.colors.surface, flex: 1, borderColor: theme.colors.border, borderWidth: 1 }]}
+                                    >
+                                        <Ionicons name="cash-outline" size={20} color={theme.colors.textHeading} />
+                                        <Text variant="caption" weight="bold" color="textHeading" mt="xs">Mark as Sold</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        onPress={() => setShowAddValue(true)}
+                                        activeOpacity={0.7}
+                                        style={[styles.actionBtn, { backgroundColor: theme.colors.primary, flex: 1 }]}
+                                    >
+                                        <Ionicons name="trending-up" size={20} color={theme.colors.textOnActiveTab} />
+                                        <Text variant="caption" weight="bold" style={{ color: theme.colors.textOnActiveTab }} mt="xs">Update Value</Text>
+                                    </TouchableOpacity>
+                                </>
+                            )}
+                        </Box>
+                    </Box>
+
+                    {/* Sell Dialog Inline */}
+                    {showSellDialog && (
+                        <Box px="md" mt="md">
+                            <Box p="lg" bg="surface" style={{ borderRadius: theme.radii.card, borderColor: theme.colors.border, borderWidth: 1 }}>
+                                <Text variant="subheading" weight="bold" color="textHeading" mb="sm">Mark {asset.name} as Sold</Text>
+                                <Input
+                                    label="Final Sale Price (PKR)"
+                                    value={soldPriceInput}
+                                    onChangeText={setSoldPriceInput}
+                                    placeholder="e.g. 50000"
+                                    keyboardType="numeric"
+                                />
+                                <Box row justify="flex-end" style={{ gap: 12 }}>
+                                    <TouchableOpacity onPress={() => setShowSellDialog(false)} style={{ padding: 12 }}>
+                                        <Text variant="body" weight="medium" color="tertiary">Cancel</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        onPress={handleSellAsset}
+                                        disabled={!soldPriceInput || isSaving}
+                                        style={[styles.smallBtn, { backgroundColor: theme.colors.primary, opacity: (!soldPriceInput || isSaving) ? 0.5 : 1 }]}
+                                    >
+                                        <Text variant="body" weight="bold" style={{ color: theme.colors.textOnActiveTab }}>Confirm Sale</Text>
+                                    </TouchableOpacity>
+                                </Box>
+                            </Box>
+                        </Box>
+                    )}
+
                     {/* Details Section */}
                     <Box mx="md" mt="md" p="lg" bg="surface" style={{ borderRadius: theme.radii.card }}>
-                        <Text variant="caption" weight="bold" color="textHeading" mb="sm" style={{ letterSpacing: 0.5 }}>
-                            DETAILS
+                        <Text variant="caption" weight="bold" color="tertiary" mb="sm" style={{ letterSpacing: 0.5 }}>
+                            FINANCIAL DETAILS
                         </Text>
 
-                        <Box row justify="space-between" py="sm">
-                            <Text variant="body" color="tertiary">Cost Basis</Text>
-                            <Text variant="body" weight="semibold" color="textHeading">
-                                {formatCurrency(asset.costBasis)}
-                            </Text>
-                        </Box>
+                        {/* Two-column grid style layout for key metrics */}
+                        <Box row style={{ flexWrap: 'wrap', gap: 16 }} mb="md">
+                            <Box style={{ flexBasis: '45%' }}>
+                                <Text variant="caption" color="tertiary" mb={2}>Cost Basis</Text>
+                                <Text variant="body" weight="bold" color="textHeading">{formatCurrency(asset.costBasis)}</Text>
+                            </Box>
+                            <Box style={{ flexBasis: '45%' }}>
+                                <Text variant="caption" color="tertiary" mb={2}>% of Net Worth</Text>
+                                <Text variant="body" weight="bold" color="textHeading">{asset.shareOfNetWorth.toFixed(1)}%</Text>
+                            </Box>
 
-                        <Box row justify="space-between" py="sm">
-                            <Text variant="body" color="tertiary">Share of Net Worth</Text>
-                            <Text variant="body" weight="semibold" color="textHeading">
-                                {asset.shareOfNetWorth.toFixed(1)}%
-                            </Text>
+                            {linkedLoan && (
+                                <>
+                                    <Box style={{ flexBasis: '100%', height: 1, backgroundColor: theme.colors.border, marginVertical: 4 }} />
+                                    <Box style={{ flexBasis: '45%' }}>
+                                        <Text variant="caption" color="tertiary" mb={2}>Linked Liability</Text>
+                                        <Text variant="body" weight="bold" color="expense">-{formatCurrency(linkedLoan.remainingBalance)}</Text>
+                                    </Box>
+                                    <Box style={{ flexBasis: '45%' }}>
+                                        <Text variant="caption" color="tertiary" mb={2}>True Net Equity</Text>
+                                        <Text variant="body" weight="bold" color="textHeading">{formatCurrency(netEquity)}</Text>
+                                    </Box>
+                                    <Box style={{ flexBasis: '100%', height: 1, backgroundColor: theme.colors.border, marginVertical: 4 }} />
+                                </>
+                            )}
                         </Box>
 
                         {asset.units && (
@@ -278,20 +402,9 @@ export default function AssetDetailSheet({
                     {/* Valuation History */}
                     <Box mx="md" mt="md" p="lg" bg="surface" style={{ borderRadius: theme.radii.card }}>
                         <Box row justify="space-between" align="center" mb="sm">
-                            <Text variant="caption" weight="bold" color="textHeading" style={{ letterSpacing: 0.5 }}>
-                                VALUATION HISTORY
+                            <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 0.5 }}>
+                                VALUATION TIMELINE
                             </Text>
-                            <TouchableOpacity
-                                onPress={() => setShowAddValue(!showAddValue)}
-                                activeOpacity={0.7}
-                            >
-                                <Box row align="center">
-                                    <Ionicons name="add-circle" size={20} color={theme.colors.assetAccent} />
-                                    <Text variant="caption" weight="bold" ml="xs" style={{ color: theme.colors.assetAccent }}>
-                                        Update
-                                    </Text>
-                                </Box>
-                            </TouchableOpacity>
                         </Box>
 
                         {/* Add Valuation Inline Form */}
@@ -301,43 +414,21 @@ export default function AssetDetailSheet({
                                 mb="md"
                                 style={{
                                     borderRadius: theme.radii.input,
-                                    backgroundColor: theme.colors.assetAccentLight,
+                                    backgroundColor: theme.colors.primary + '15',
                                 }}
                             >
-                                <Text variant="caption" weight="bold" color="textHeading" mb="xs">
-                                    New Value (PKR)
-                                </Text>
-                                <TextInput
+                                <Input
+                                    label="New Value (PKR)"
                                     value={newValue}
                                     onChangeText={setNewValue}
                                     placeholder="Current value"
-                                    keyboardType="numeric"
-                                    placeholderTextColor={theme.colors.tertiary}
-                                    style={[
-                                        styles.input,
-                                        {
-                                            backgroundColor: theme.colors.surface,
-                                            borderColor: theme.colors.border,
-                                            color: theme.colors.textHeading,
-                                            fontFamily: theme.typography.fontFamily.medium,
-                                        },
-                                    ]}
+                                    noMargin
                                 />
-                                <TextInput
+                                <Input
+                                    label="Note (optional)"
                                     value={newNote}
                                     onChangeText={setNewNote}
-                                    placeholder="Note (optional)"
-                                    placeholderTextColor={theme.colors.tertiary}
-                                    style={[
-                                        styles.input,
-                                        {
-                                            backgroundColor: theme.colors.surface,
-                                            borderColor: theme.colors.border,
-                                            color: theme.colors.textHeading,
-                                            fontFamily: theme.typography.fontFamily.medium,
-                                            marginTop: 8,
-                                        },
-                                    ]}
+                                    placeholder="e.g. End of year valuation"
                                 />
                                 <TouchableOpacity
                                     onPress={handleAddValuation}
@@ -346,7 +437,7 @@ export default function AssetDetailSheet({
                                     style={[
                                         styles.saveBtn,
                                         {
-                                            backgroundColor: newValue ? theme.colors.assetAccent : theme.colors.border,
+                                            backgroundColor: newValue ? theme.colors.primary : theme.colors.border,
                                             marginTop: 12,
                                         },
                                     ]}
@@ -365,31 +456,30 @@ export default function AssetDetailSheet({
                             </Text>
                         ) : (
                             valuations.map((val, index) => (
-                                <Box
-                                    key={val.id}
-                                    row
-                                    justify="space-between"
-                                    align="center"
-                                    py="sm"
-                                    style={index < valuations.length - 1 ? {
-                                        borderBottomWidth: 1,
-                                        borderBottomColor: theme.colors.border,
-                                    } : undefined}
-                                >
-                                    <Box>
-                                        <Text variant="body" weight="semibold" color="textHeading">
-                                            {formatCurrency(val.value)}
-                                        </Text>
-                                        {val.note && (
-                                            <Text variant="caption" color="tertiary">{val.note}</Text>
+                                <Box key={val.id} row style={{ minHeight: 60 }}>
+                                    {/* Timeline graphics */}
+                                    <Box style={{ width: 24, alignItems: 'center' }} mr="sm">
+                                        <Box style={[styles.timelineDot, { backgroundColor: index === 0 ? theme.colors.primary : theme.colors.border }]} />
+                                        {index < valuations.length - 1 && (
+                                            <Box style={[styles.timelineLine, { backgroundColor: theme.colors.border }]} />
                                         )}
                                     </Box>
-                                    <Box style={styles.rightAlign}>
-                                        <Text variant="caption" color="tertiary">
-                                            {formatDate(val.date)}
-                                        </Text>
-                                        <Text variant="caption" color="tertiary" style={{ fontSize: 10 }}>
-                                            {val.source}
+
+                                    {/* Content */}
+                                    <Box flex={1} pb="md">
+                                        <Box row justify="space-between" align="center">
+                                            <Text variant="body" weight="bold" color={index === 0 ? "textHeading" : "tertiary"}>
+                                                {formatCurrency(val.value)}
+                                            </Text>
+                                            <Text variant="caption" color="tertiary">
+                                                {formatDate(val.date)}
+                                            </Text>
+                                        </Box>
+                                        {val.note && (
+                                            <Text variant="caption" color="tertiary" mt={2}>{val.note}</Text>
+                                        )}
+                                        <Text variant="caption" style={{ color: theme.colors.border, fontSize: 10, marginTop: 4 }}>
+                                            {val.source.toUpperCase()}
                                         </Text>
                                     </Box>
                                 </Box>
@@ -433,7 +523,29 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         borderRadius: 999,
     },
-    rightAlign: {
-        alignItems: 'flex-end',
+    actionBtn: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 16,
+        borderRadius: 16,
+    },
+    smallBtn: {
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderRadius: 8,
+    },
+    timelineDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        marginTop: 6,
+        zIndex: 1,
+    },
+    timelineLine: {
+        width: 2,
+        flex: 1,
+        marginTop: -4,
+        marginBottom: -8,
+        zIndex: 0,
     },
 });

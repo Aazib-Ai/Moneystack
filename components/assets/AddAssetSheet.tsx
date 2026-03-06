@@ -5,11 +5,13 @@
  * Step 1: Pick a template (Cash, Bank, Investment, Property, etc.)
  * Step 2: Fill in required fields based on template.
  * Step 3: Confirm and save.
- * Mirrors AddLoanSheet.tsx pattern.
+ * Follows unified Add sheet pattern.
  */
 
 import { Box, Text } from '@/components/ui';
+import { useLoans } from '@/hooks/useLoans';
 import { ASSET_TEMPLATES, AssetTemplate, CreateAssetInput } from '@/types/asset';
+import { LoanWithSummary } from '@/types/loan';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
@@ -19,7 +21,7 @@ import {
     ScrollView,
     StyleSheet,
     TextInput,
-    TouchableOpacity,
+    TouchableOpacity
 } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
@@ -31,8 +33,15 @@ interface AddAssetSheetProps {
 
 type Step = 'template' | 'fields' | 'confirm';
 
+const InputHeader = ({ title, theme }: { title: string; theme: any }) => (
+    <Text variant="caption" weight="bold" color="tertiary" mb="xs" style={{ letterSpacing: 0.5 }}>
+        {title}
+    </Text>
+);
+
 export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetSheetProps) {
     const { theme } = useUnistyles();
+    const { loans } = useLoans();
 
     const [step, setStep] = useState<Step>('template');
     const [selectedTemplate, setSelectedTemplate] = useState<AssetTemplate | null>(null);
@@ -44,6 +53,7 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
     const [costBasis, setCostBasis] = useState('');
     const [units, setUnits] = useState('');
     const [purchasePrice, setPurchasePrice] = useState('');
+    const [selectedLoanId, setSelectedLoanId] = useState<string | null>(null);
 
     const resetForm = () => {
         setStep('template');
@@ -53,6 +63,7 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
         setCostBasis('');
         setUnits('');
         setPurchasePrice('');
+        setSelectedLoanId(null);
         setIsSaving(false);
     };
 
@@ -87,6 +98,7 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                 liquidityLevel: selectedTemplate.defaultLiquidity,
                 currentValue: value,
                 costBasis: cost,
+                linkedLoanId: selectedLoanId || undefined,
             };
 
             // Investment-specific
@@ -110,7 +122,7 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
             }
 
             await onSave(input);
-            handleClose();
+            setTimeout(handleClose, 100);
         } catch (error) {
             console.error('Failed to save asset:', error);
         } finally {
@@ -132,12 +144,12 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
             onRequestClose={handleClose}
         >
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 style={{ flex: 1, backgroundColor: theme.colors.background }}
             >
                 {/* Header */}
-                <Box row justify="space-between" align="center" p="lg" bg="surface">
-                    <TouchableOpacity onPress={step === 'template' ? handleClose : () => setStep(step === 'confirm' ? 'fields' : 'template')}>
+                <Box row justify="space-between" align="center" p="md" style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
+                    <TouchableOpacity onPress={step === 'template' ? handleClose : () => setStep(step === 'confirm' ? 'fields' : 'template')} style={{ padding: 4 }}>
                         <Text variant="body" color="tertiary">
                             {step === 'template' ? 'Cancel' : '← Back'}
                         </Text>
@@ -148,7 +160,7 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                     <Box style={{ width: 50 }} />
                 </Box>
 
-                <ScrollView contentContainerStyle={styles.scrollContent}>
+                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
                     {/* Step 1: Template Picker */}
                     {step === 'template' && (
                         <Box px="md" mt="md">
@@ -156,41 +168,39 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                                 What type of asset?
                             </Text>
                             <Text variant="body" color="tertiary" mb="lg">
-                                Pick a template. We’ll customize the fields for you.
+                                Pick a template. We'll customize the fields for you.
                             </Text>
 
-                            {ASSET_TEMPLATES.map(template => (
-                                <TouchableOpacity
-                                    key={template.id}
-                                    onPress={() => handleTemplateSelect(template)}
-                                    activeOpacity={0.7}
-                                >
-                                    <Box
-                                        row
-                                        align="center"
-                                        p="lg"
-                                        mb="sm"
-                                        bg="surface"
-                                        style={{ borderRadius: theme.radii.card }}
+                            <Box row style={{ flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                                {ASSET_TEMPLATES.map(template => (
+                                    <TouchableOpacity
+                                        key={template.id}
+                                        onPress={() => handleTemplateSelect(template)}
+                                        activeOpacity={0.7}
+                                        style={{ width: '48%', marginBottom: 16 }}
                                     >
                                         <Box
-                                            center
-                                            style={[styles.templateIcon, { backgroundColor: theme.colors.assetAccentLight }]}
+                                            p="lg"
+                                            bg="surface"
+                                            style={[styles.templateCard, { borderRadius: theme.radii.card, borderColor: theme.colors.border }]}
                                         >
-                                            <Text style={{ fontSize: 28 }}>{template.icon}</Text>
-                                        </Box>
-                                        <Box flex={1} ml="md">
-                                            <Text variant="subheading" weight="bold" color="textHeading">
+                                            <Box
+                                                center
+                                                mb="md"
+                                                style={[styles.templateIconLg, { backgroundColor: theme.colors.primary + '15' }]}
+                                            >
+                                                <Text style={{ fontSize: 32 }}>{template.icon}</Text>
+                                            </Box>
+                                            <Text variant="body" weight="bold" color="textHeading" center mb="xs">
                                                 {template.label}
                                             </Text>
-                                            <Text variant="caption" color="tertiary">
+                                            <Text variant="caption" color="tertiary" center numberOfLines={2}>
                                                 {template.description}
                                             </Text>
                                         </Box>
-                                        <Ionicons name="chevron-forward" size={20} color={theme.colors.tertiary} />
-                                    </Box>
-                                </TouchableOpacity>
-                            ))}
+                                    </TouchableOpacity>
+                                ))}
+                            </Box>
                         </Box>
                     )}
 
@@ -210,99 +220,129 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                             </Box>
 
                             {/* Name */}
-                            <Text variant="caption" weight="bold" color="textHeading" mb="xs">
-                                Name *
-                            </Text>
-                            <TextInput
-                                value={name}
-                                onChangeText={setName}
-                                placeholder={`e.g., ${selectedTemplate.label === 'Cash' ? 'Emergency Fund' : selectedTemplate.label === 'Stocks / ETF' ? 'PSX Portfolio' : 'My ' + selectedTemplate.label}`}
-                                placeholderTextColor={theme.colors.tertiary}
-                                style={[
-                                    styles.input,
-                                    {
-                                        backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.border,
-                                        color: theme.colors.textHeading,
-                                        fontFamily: theme.typography.fontFamily.medium,
-                                    },
-                                ]}
-                            />
+                            <Box mb="lg">
+                                <InputHeader title="ASSET NAME" theme={theme} />
+                                <TextInput
+                                    value={name}
+                                    onChangeText={setName}
+                                    placeholder={`e.g., ${selectedTemplate.label === 'Cash' ? 'Emergency Fund' : selectedTemplate.label === 'Stocks / ETF' ? 'PSX Portfolio' : 'My ' + selectedTemplate.label}`}
+                                    placeholderTextColor={theme.colors.tertiary + '66'}
+                                    autoFocus
+                                    style={[
+                                        styles.inputContainer,
+                                        styles.input,
+                                        {
+                                            backgroundColor: theme.colors.surface,
+                                            borderRadius: theme.radii.input,
+                                            borderColor: theme.colors.border,
+                                            color: theme.colors.textHeading,
+                                            fontFamily: theme.typography.fontFamily.medium,
+                                        }
+                                    ]}
+                                />
+                            </Box>
 
                             {/* Current Value */}
-                            <Text variant="caption" weight="bold" color="textHeading" mb="xs" mt="md">
-                                Current Value (PKR)
-                            </Text>
-                            <TextInput
-                                value={currentValue}
-                                onChangeText={setCurrentValue}
-                                placeholder="0"
-                                keyboardType="numeric"
-                                placeholderTextColor={theme.colors.tertiary}
-                                style={[
-                                    styles.input,
-                                    {
-                                        backgroundColor: theme.colors.surface,
-                                        borderColor: theme.colors.border,
-                                        color: theme.colors.textHeading,
-                                        fontFamily: theme.typography.fontFamily.medium,
-                                    },
-                                ]}
-                            />
+                            <Box mb="lg">
+                                <InputHeader title="CURRENT VALUE (PKR)" theme={theme} />
+                                <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
+                                    <Text variant="subheading" color="tertiary" style={styles.prefix}>PKR</Text>
+                                    <TextInput
+                                        value={currentValue}
+                                        onChangeText={setCurrentValue}
+                                        placeholder="0"
+                                        placeholderTextColor={theme.colors.tertiary + '66'}
+                                        keyboardType="numeric"
+                                        style={[styles.inputLarge, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.bold }]}
+                                    />
+                                </Box>
+                            </Box>
 
                             {/* Cost Basis (investments & physical) */}
                             {(selectedTemplate.category === 'investment' || selectedTemplate.category === 'physical') && (
-                                <>
-                                    <Text variant="caption" weight="bold" color="textHeading" mb="xs" mt="md">
-                                        {selectedTemplate.category === 'investment' ? 'Total Cost Basis (PKR)' : 'Purchase Price (PKR)'}
-                                    </Text>
-                                    <TextInput
-                                        value={selectedTemplate.category === 'physical' ? purchasePrice : costBasis}
-                                        onChangeText={selectedTemplate.category === 'physical' ? setPurchasePrice : setCostBasis}
-                                        placeholder="What you paid in total"
-                                        keyboardType="numeric"
-                                        placeholderTextColor={theme.colors.tertiary}
-                                        style={[
-                                            styles.input,
-                                            {
-                                                backgroundColor: theme.colors.surface,
-                                                borderColor: theme.colors.border,
-                                                color: theme.colors.textHeading,
-                                                fontFamily: theme.typography.fontFamily.medium,
-                                            },
-                                        ]}
+                                <Box mb="lg">
+                                    <InputHeader
+                                        title={selectedTemplate.category === 'investment' ? 'TOTAL COST BASIS (PKR)' : 'PURCHASE PRICE (PKR)'}
+                                        theme={theme}
                                     />
+                                    <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
+                                        <Text variant="body" color="tertiary" style={styles.prefix}>PKR</Text>
+                                        <TextInput
+                                            value={selectedTemplate.category === 'physical' ? purchasePrice : costBasis}
+                                            onChangeText={selectedTemplate.category === 'physical' ? setPurchasePrice : setCostBasis}
+                                            placeholder="What you paid in total"
+                                            placeholderTextColor={theme.colors.tertiary + '66'}
+                                            keyboardType="numeric"
+                                            style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
+                                        />
+                                    </Box>
                                     <Text variant="caption" color="tertiary" mt="xs" style={{ fontStyle: 'italic' }}>
                                         {selectedTemplate.category === 'investment'
                                             ? '💡 Cost basis is the total amount you invested. This helps calculate unrealized gain/loss.'
                                             : '💡 Purchase price helps track appreciation or depreciation over time.'}
                                     </Text>
-                                </>
+                                </Box>
                             )}
 
                             {/* Units (investments only) */}
                             {selectedTemplate.category === 'investment' && (
-                                <>
-                                    <Text variant="caption" weight="bold" color="textHeading" mb="xs" mt="md">
-                                        Units / Shares (optional)
-                                    </Text>
+                                <Box mb="lg">
+                                    <InputHeader title="UNITS / SHARES (OPTIONAL)" theme={theme} />
                                     <TextInput
                                         value={units}
                                         onChangeText={setUnits}
                                         placeholder="e.g., 100 shares, 0.5 BTC"
+                                        placeholderTextColor={theme.colors.tertiary + '66'}
                                         keyboardType="numeric"
-                                        placeholderTextColor={theme.colors.tertiary}
                                         style={[
+                                            styles.inputContainer,
                                             styles.input,
                                             {
                                                 backgroundColor: theme.colors.surface,
+                                                borderRadius: theme.radii.input,
                                                 borderColor: theme.colors.border,
                                                 color: theme.colors.textHeading,
                                                 fontFamily: theme.typography.fontFamily.medium,
-                                            },
+                                            }
                                         ]}
                                     />
-                                </>
+                                </Box>
+                            )}
+
+                            {/* Linked Loan */}
+                            {(selectedTemplate.category === 'physical' || selectedTemplate.category === 'investment') && loans.length > 0 && (
+                                <Box mb="lg">
+                                    <InputHeader title="LINKED LIABILITY (OPTIONAL)" theme={theme} />
+                                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                                        <TouchableOpacity
+                                            onPress={() => setSelectedLoanId(null)}
+                                            style={[
+                                                styles.loanChip,
+                                                {
+                                                    borderColor: selectedLoanId === null ? theme.colors.primary : theme.colors.border,
+                                                    backgroundColor: selectedLoanId === null ? theme.colors.primary + '15' : theme.colors.surface
+                                                }
+                                            ]}
+                                        >
+                                            <Text variant="caption" color={selectedLoanId === null ? "primary" : "tertiary"}>None</Text>
+                                        </TouchableOpacity>
+                                        {loans.map((loan: LoanWithSummary) => (
+                                            <TouchableOpacity
+                                                key={loan.id}
+                                                onPress={() => setSelectedLoanId(loan.id)}
+                                                style={[
+                                                    styles.loanChip,
+                                                    {
+                                                        borderColor: selectedLoanId === loan.id ? theme.colors.primary : theme.colors.border,
+                                                        backgroundColor: selectedLoanId === loan.id ? theme.colors.primary + '15' : theme.colors.surface
+                                                    }
+                                                ]}
+                                            >
+                                                <Text variant="caption" color={selectedLoanId === loan.id ? "primary" : "textHeading"}>{loan.name}</Text>
+                                            </TouchableOpacity>
+                                        ))}
+                                    </ScrollView>
+                                </Box>
                             )}
 
                             {/* Next Button */}
@@ -339,21 +379,28 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                             <Box
                                 p="lg"
                                 bg="surface"
-                                style={{ borderRadius: theme.radii.card }}
+                                style={[styles.receiptCard, { borderRadius: theme.radii.card, borderColor: theme.colors.border }]}
                             >
                                 <Box center mb="md">
                                     <Box
                                         center
-                                        style={[styles.confirmIcon, { backgroundColor: theme.colors.assetAccentLight }]}
+                                        style={[styles.confirmIcon, { backgroundColor: theme.colors.primary + '15' }]}
                                     >
                                         <Text style={{ fontSize: 40 }}>{selectedTemplate.icon}</Text>
                                     </Box>
-                                    <Text variant="heading" weight="bold" color="textHeading" mt="sm">
+                                    <Text variant="heading" weight="bold" color="textHeading" mt="md">
                                         {name}
+                                    </Text>
+                                    <Text variant="caption" color="tertiary" mt="xs">
+                                        {selectedTemplate.label}
                                     </Text>
                                 </Box>
 
-                                <Box style={[styles.divider, { backgroundColor: theme.colors.border }]} />
+                                <Box style={styles.dashedDivider}>
+                                    {Array.from({ length: 30 }).map((_, i) => (
+                                        <Box key={i} style={[styles.dash, { backgroundColor: theme.colors.border }]} />
+                                    ))}
+                                </Box>
 
                                 <Box row justify="space-between" py="sm">
                                     <Text variant="body" color="tertiary">Category</Text>
@@ -389,11 +436,11 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                                     </Box>
                                 )}
 
-                                {units && (
+                                {selectedLoanId && (
                                     <Box row justify="space-between" py="sm">
-                                        <Text variant="body" color="tertiary">Units</Text>
+                                        <Text variant="body" color="tertiary">Linked Loan</Text>
                                         <Text variant="body" weight="semibold" color="textHeading">
-                                            {units}
+                                            {loans.find((l: LoanWithSummary) => l.id === selectedLoanId)?.name || 'Linked'}
                                         </Text>
                                     </Box>
                                 )}
@@ -424,6 +471,8 @@ export default function AddAssetSheet({ visible, onClose, onSave }: AddAssetShee
                             </TouchableOpacity>
                         </Box>
                     )}
+
+                    <Box height={60} />
                 </ScrollView>
             </KeyboardAvoidingView>
         </Modal>
@@ -434,19 +483,62 @@ const styles = StyleSheet.create({
     scrollContent: {
         paddingBottom: 40,
     },
-    templateIcon: {
-        width: 56,
-        height: 56,
-        borderRadius: 16,
+    templateCard: {
+        borderWidth: 1,
         alignItems: 'center',
-        justifyContent: 'center',
+        paddingVertical: 24,
+        elevation: 1,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 4,
+    },
+    templateIconLg: {
+        width: 64,
+        height: 64,
+        borderRadius: 20,
+    },
+    inputContainer: {
+        borderWidth: 1,
+        paddingHorizontal: 16,
+        height: 56,
     },
     input: {
-        borderWidth: 1,
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        height: 50,
+        flex: 1,
         fontSize: 16,
+        height: 56,
+    },
+    inputLarge: {
+        flex: 1,
+        fontSize: 22,
+        height: 56,
+    },
+    prefix: {
+        marginRight: 10,
+    },
+    loanChip: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+        borderWidth: 1,
+    },
+    receiptCard: {
+        borderWidth: 1,
+        borderStyle: 'solid',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.05,
+        shadowRadius: 10,
+        elevation: 3,
+    },
+    dashedDivider: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginVertical: 16,
+        overflow: 'hidden',
+    },
+    dash: {
+        width: 6,
+        height: 1,
     },
     primaryBtn: {
         flexDirection: 'row',
@@ -461,9 +553,5 @@ const styles = StyleSheet.create({
         borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
-    },
-    divider: {
-        height: 1,
-        marginVertical: 8,
     },
 });

@@ -48,7 +48,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                     {
                         borderRadius: theme.radii.card,
                         shadowColor: theme.colors.shadow,
-                        borderLeftColor: isTarget ? theme.colors.loanAccent : 'transparent',
+                        borderLeftColor: isTarget ? theme.colors.primary : 'transparent',
                         borderLeftWidth: isTarget ? 3 : 0,
                     },
                 ]}
@@ -59,7 +59,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                         center
                         style={[
                             styles.iconBox,
-                            { backgroundColor: theme.colors.loanAccentLight },
+                            { backgroundColor: (theme.colors.primary + '20') },
                         ]}
                     >
                         <Text style={{ fontSize: 22 }}>{loan.icon || '💰'}</Text>
@@ -75,8 +75,8 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                                     styles.aprBadge,
                                     {
                                         backgroundColor: loan.interestRate >= 15
-                                            ? theme.colors.loanWarning + '20'
-                                            : theme.colors.loanAccentLight,
+                                            ? theme.colors.error + '20'
+                                            : (theme.colors.primary + '20'),
                                     },
                                 ]}
                             >
@@ -85,8 +85,8 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                                     weight="bold"
                                     style={{
                                         color: loan.interestRate >= 15
-                                            ? theme.colors.loanWarning
-                                            : theme.colors.loanAccent,
+                                            ? theme.colors.error
+                                            : theme.colors.primary,
                                     }}
                                 >
                                     {loan.interestRate}% APR
@@ -135,7 +135,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                             style={[
                                 styles.progressFill,
                                 {
-                                    backgroundColor: theme.colors.loanPayoff,
+                                    backgroundColor: theme.colors.income,
                                     width: `${Math.min(100, loan.progressPercent)}%`,
                                 },
                             ]}
@@ -150,14 +150,14 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                         align="center"
                         style={[
                             styles.targetBadge,
-                            { backgroundColor: theme.colors.loanAccent + '15' },
+                            { backgroundColor: theme.colors.primary + '15' },
                         ]}
                     >
                         <Text style={{ fontSize: 12, marginRight: 4 }}>🎯</Text>
                         <Text
                             variant="caption"
                             weight="bold"
-                            style={{ color: theme.colors.loanAccent }}
+                            style={{ color: theme.colors.primary }}
                         >
                             Target Loan
                         </Text>

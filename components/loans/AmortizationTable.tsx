@@ -39,7 +39,7 @@ export default function AmortizationTable({ schedule }: AmortizationTableProps) 
             style={{
                 borderBottomWidth: 1,
                 borderBottomColor: theme.colors.border,
-                backgroundColor: item.isPaid ? theme.colors.loanPayoff + '08' : 'transparent',
+                backgroundColor: item.isPaid ? theme.colors.income + '08' : 'transparent',
             }}
         >
             <Box style={styles.col1}>
@@ -53,10 +53,10 @@ export default function AmortizationTable({ schedule }: AmortizationTableProps) 
             <Text variant="caption" color="textBody" style={styles.col2}>
                 {formatCurrency(item.payment)}
             </Text>
-            <Text variant="caption" style={[styles.col3, { color: theme.colors.loanInterest }]}>
+            <Text variant="caption" style={[styles.col3, { color: theme.colors.expense }]}>
                 {formatCurrency(item.interestPortion)}
             </Text>
-            <Text variant="caption" style={[styles.col4, { color: theme.colors.loanPrincipal }]}>
+            <Text variant="caption" style={[styles.col4, { color: theme.colors.income }]}>
                 {formatCurrency(item.principalPortion)}
             </Text>
             <Text variant="caption" color="textBody" style={styles.col5}>
@@ -80,7 +80,7 @@ export default function AmortizationTable({ schedule }: AmortizationTableProps) 
                     style={{ borderRadius: theme.radii.input }}
                 >
                     <Box row align="center">
-                        <Ionicons name="calendar-outline" size={18} color={theme.colors.loanAccent} />
+                        <Ionicons name="calendar-outline" size={18} color={theme.colors.primary} />
                         <Text variant="body" weight="bold" color="textHeading" ml="sm">
                             Amortization Schedule
                         </Text>

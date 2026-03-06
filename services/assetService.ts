@@ -112,6 +112,7 @@ class AssetService {
             salvageValue: input.salvageValue,
             salvagePercentOfCost: input.salvagePercentOfCost,
             maxYears: input.maxYears,
+            status: 'active',
             createdAt: now,
             updatedAt: now,
             syncStatus: 'pending',
@@ -123,8 +124,8 @@ class AssetService {
                 cost_basis, current_value, linked_account_id, linked_loan_id,
                 units, average_cost_per_unit, purchase_date, purchase_price,
                 depreciation_mode, annual_rate, salvage_value, salvage_percent_of_cost, max_years,
-                created_at, updated_at, sync_status
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                status, created_at, updated_at, sync_status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 asset.id, asset.name, asset.category, asset.type, asset.currency,
                 asset.icon, asset.liquidityLevel, asset.costBasis, asset.currentValue,
@@ -133,7 +134,7 @@ class AssetService {
                 asset.purchaseDate ?? null, asset.purchasePrice ?? null,
                 asset.depreciationMode || 'none', asset.annualRate ?? null,
                 asset.salvageValue ?? null, asset.salvagePercentOfCost ?? null,
-                asset.maxYears ?? null, asset.createdAt, asset.updatedAt, asset.syncStatus,
+                asset.maxYears ?? null, asset.status, asset.createdAt, asset.updatedAt, asset.syncStatus,
             ]
         );
 
@@ -162,8 +163,13 @@ class AssetService {
 
         if (!result.rows || result.rows.length === 0) return [];
 
-        // Compute total for share-of-net-worth
-        const totalValue = result.rows.reduce((sum: number, row: any) => sum + (row.current_value || 0), 0);
+        // Compute total for share-of-net-worth (only for active assets to be accurate)
+        const totalValue = result.rows.reduce((sum: number, row: any) => {
+            if (row.status === 'active') {
+                return sum + (row.current_value || 0);
+            }
+            return sum;
+        }, 0);
 
         const assets: AssetWithSummary[] = [];
         for (const row of result.rows) {
@@ -220,9 +226,9 @@ class AssetService {
         const valCount = valResult.rows?.[0]?.count || 0;
         const latestDate = valResult.rows?.[0]?.latest_date || undefined;
 
-        // Get total for share
+        // Get total for share (only active assets)
         const totalResult = db.executeSync(
-            'SELECT SUM(current_value) as total FROM assets WHERE deleted_at IS NULL'
+            `SELECT SUM(current_value) as total FROM assets WHERE deleted_at IS NULL AND status = 'active'`
         );
         const totalValue = totalResult.rows?.[0]?.total || 0;
 
@@ -274,6 +280,8 @@ class AssetService {
             salvageValue: 'salvage_value',
             salvagePercentOfCost: 'salvage_percent_of_cost',
             maxYears: 'max_years',
+            status: 'status',
+            soldPrice: 'sold_price',
         };
 
         for (const [key, column] of Object.entries(fieldMap)) {
@@ -382,14 +390,14 @@ class AssetService {
     async getNetWorthSummary(): Promise<NetWorthSummary> {
         const db = database.getDb();
 
-        // Get asset totals by category
+        // Get asset totals by category (ONLY active assets contribute to Net Worth)
         const assetResult = db.executeSync(
             `SELECT 
                 category,
                 SUM(current_value) as total_value,
                 COUNT(*) as count
             FROM assets 
-            WHERE deleted_at IS NULL 
+            WHERE deleted_at IS NULL AND status = 'active'
             GROUP BY category`
         );
 
@@ -519,6 +527,8 @@ class AssetService {
             salvageValue: row.salvage_value ?? undefined,
             salvagePercentOfCost: row.salvage_percent_of_cost ?? undefined,
             maxYears: row.max_years ?? undefined,
+            status: row.status || 'active',
+            soldPrice: row.sold_price ?? undefined,
             createdAt: row.created_at,
             updatedAt: row.updated_at,
             syncStatus: row.sync_status || 'pending',

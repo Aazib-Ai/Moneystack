@@ -8,6 +8,8 @@
 
 export type AssetSyncStatus = 'synced' | 'pending' | 'failed';
 
+export type AssetStatus = 'active' | 'sold' | 'archived' | 'lost';
+
 export type AssetCategory = 'liquid' | 'investment' | 'physical';
 
 export type AssetType =
@@ -62,6 +64,10 @@ export interface Asset {
     // Value tracking
     costBasis: number;                       // Total amount invested/paid (base currency)
     currentValue: number;                    // Latest valuation (mirrored for quick display)
+
+    // Lifecycle
+    status: AssetStatus;                     // Current state of the asset
+    soldPrice?: number;                      // Realized value if sold
 
     // Links to existing systems
     linkedAccountId?: string;                // Link to Account for liquid assets
@@ -184,7 +190,10 @@ export interface UpdateAssetInput {
     name?: string;
     icon?: string;
     liquidityLevel?: LiquidityLevel;
+    status?: AssetStatus;
     costBasis?: number;
+    currentValue?: number;
+    soldPrice?: number;
     linkedAccountId?: string | null;
     linkedLoanId?: string | null;
     units?: number;

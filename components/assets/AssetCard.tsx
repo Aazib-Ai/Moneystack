@@ -54,6 +54,18 @@ export default function AssetCard({ asset, onPress }: AssetCardProps) {
     };
 
     const isGain = asset.unrealizedGainLoss >= 0;
+    const isInactive = asset.status !== 'active';
+    const hasSoldPrice = asset.soldPrice !== undefined && asset.soldPrice > 0;
+
+    const realizedGainLoss = hasSoldPrice ? (asset.soldPrice! - asset.costBasis) : 0;
+    const realizedGainLossPercent = asset.costBasis > 0 ? (realizedGainLoss / asset.costBasis) * 100 : 0;
+    const isRealizedGain = realizedGainLoss >= 0;
+
+    const categoryColor = asset.category === 'liquid'
+        ? theme.colors.primary
+        : asset.category === 'investment'
+            ? theme.colors.secondary
+            : theme.colors.tertiary;
 
     return (
         <TouchableOpacity
@@ -70,7 +82,10 @@ export default function AssetCard({ asset, onPress }: AssetCardProps) {
                     {
                         borderRadius: theme.radii.card,
                         shadowColor: theme.colors.shadow,
+                        borderLeftWidth: 4,
+                        borderLeftColor: categoryColor,
                     },
+                    isInactive && { opacity: 0.6 }
                 ]}
             >
                 {/* Top row: Icon + Name + Tag */}
@@ -79,7 +94,7 @@ export default function AssetCard({ asset, onPress }: AssetCardProps) {
                         center
                         style={[
                             styles.iconBox,
-                            { backgroundColor: theme.colors.assetAccentLight },
+                            { backgroundColor: theme.colors.primary + '15' },
                         ]}
                     >
                         <Text style={{ fontSize: 22 }}>{asset.icon || '📦'}</Text>
@@ -93,42 +108,51 @@ export default function AssetCard({ asset, onPress }: AssetCardProps) {
                             <Box
                                 style={[
                                     styles.tag,
-                                    { backgroundColor: theme.colors.assetAccentLight },
+                                    { backgroundColor: theme.colors.primary + '15' },
                                 ]}
                             >
                                 <Text
                                     variant="caption"
                                     weight="bold"
-                                    style={{ color: theme.colors.assetAccent, fontSize: 10 }}
+                                    style={{ color: theme.colors.primary, fontSize: 10 }}
                                 >
-                                    {liquidityLabel[asset.liquidityLevel] || 'Unknown'}
+                                    {isInactive
+                                        ? asset.status.toUpperCase()
+                                        : liquidityLabel[asset.liquidityLevel] || 'Unknown'}
                                 </Text>
                             </Box>
                         </Box>
-                        <Text variant="caption" color="tertiary">
+                        <Text variant="caption" color="tertiary" style={{ marginTop: 2 }}>
                             {categoryLabel[asset.category] || asset.type}
                         </Text>
                     </Box>
                 </Box>
 
                 {/* Value + Gain/Loss row */}
-                <Box row justify="space-between" align="flex-end" mb="sm">
+                <Box row justify="space-between" align="flex-end" mb="xs">
                     <Box>
-                        <Text variant="caption" color="tertiary">Current Value</Text>
-                        <Text variant="subheading" weight="bold" color="textHeading">
-                            {formatCurrency(asset.currentValue)}
+                        <Text variant="caption" color="tertiary" mb="xs">
+                            {hasSoldPrice ? 'Sold Price' : 'Current Value'}
+                        </Text>
+                        <Text variant="title" weight="bold" color="textHeading" style={{ lineHeight: 28 }}>
+                            {formatCurrency(hasSoldPrice ? asset.soldPrice! : asset.currentValue)}
                         </Text>
                     </Box>
                     {asset.costBasis > 0 && (
                         <Box style={styles.rightAlign}>
                             <Text
                                 variant="caption"
-                                weight="semibold"
+                                weight="bold"
                                 style={{
-                                    color: isGain ? theme.colors.assetGain : theme.colors.assetLoss,
+                                    color: isInactive
+                                        ? (isRealizedGain ? theme.colors.income : theme.colors.expense)
+                                        : (isGain ? theme.colors.income : theme.colors.expense),
+                                    fontSize: 13,
                                 }}
                             >
-                                {formatGainLoss(asset.unrealizedGainLoss, asset.gainLossPercent)}
+                                {isInactive
+                                    ? formatGainLoss(realizedGainLoss, realizedGainLossPercent)
+                                    : formatGainLoss(asset.unrealizedGainLoss, asset.gainLossPercent)}
                             </Text>
                         </Box>
                     )}

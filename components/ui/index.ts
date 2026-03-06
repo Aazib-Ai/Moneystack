@@ -12,6 +12,8 @@ export type { BoxProps } from './Box';
 
 export { ErrorMessage } from './ErrorMessage';
 
+export { AnimatedCircleProgress } from './AnimatedCircleProgress';
+export { AnimatedTabSelector } from './AnimatedTabSelector';
 export { AuthCard } from './AuthCard';
 export { AuthHeader } from './AuthHeader';
 export { FluentEmoji } from './FluentEmoji';

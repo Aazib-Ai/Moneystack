@@ -3,16 +3,15 @@
  * 
  * Main container component for the Goals tab on the accounts page.
  * Orchestrates all goal sub-components and manages sheet state.
- * Includes Next Action strip, active goals list, and completed section.
- * Mirrors AssetOverview.tsx / LoanOverview.tsx structure.
+ * Refactored to include Animated Hero Dashboard and elegant Tab Selector.
  */
 
-import { Box, Text } from '@/components/ui';
+import { AnimatedCircleProgress, AnimatedTabSelector, Box, Text } from '@/components/ui';
 import { useGoals } from '@/hooks/useGoals';
 import { GoalWithProgress } from '@/types/goal';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 import AddGoalSheet from './AddGoalSheet';
 import EmptyGoalState from './EmptyGoalState';
@@ -36,11 +35,7 @@ export default function GoalOverview() {
     const [showAddSheet, setShowAddSheet] = useState(false);
     const [selectedGoal, setSelectedGoal] = useState<GoalWithProgress | null>(null);
     const [showDetailSheet, setShowDetailSheet] = useState(false);
-
-    const activeGoals = goals.filter(g => g.status === 'active');
-    const completedGoals = goals.filter(g => g.status === 'completed' || g.status === 'archived');
-    const savingsGoals = activeGoals.filter(g => g.type === 'savings');
-    const debtGoals = activeGoals.filter(g => g.type === 'debt');
+    const [activeTab, setActiveTab] = useState('all');
 
     const formatCurrency = (amount: number) => {
         return `PKR ${Math.round(amount).toLocaleString()}`;
@@ -59,7 +54,7 @@ export default function GoalOverview() {
     if (isLoading) {
         return (
             <Box flex={1} center mt="xxl">
-                <ActivityIndicator color={theme.colors.goalAccent} />
+                <ActivityIndicator color={theme.colors.primary} />
             </Box>
         );
     }
@@ -77,140 +72,156 @@ export default function GoalOverview() {
         );
     }
 
+    const filteredGoals = goals.filter(g => {
+        if (activeTab === 'savings') return g.type === 'savings' && g.status === 'active';
+        if (activeTab === 'debt') return g.type === 'debt' && g.status === 'active';
+        if (activeTab === 'completed') return g.status === 'completed' || g.status === 'archived';
+        return g.status === 'active';
+    });
+
+    const totalProgress = summary && summary.totalTargetAmount > 0
+        ? (summary.totalFundedAmount / summary.totalTargetAmount) * 100
+        : 0;
+
     return (
         <>
             <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Next Action Strip */}
-                {summary && summary.monthlyRequired > 0 && (
-                    <Box
-                        mx="md"
-                        mt="md"
-                        p="md"
-                        row
-                        align="center"
-                        style={[
-                            styles.actionStrip,
-                            {
-                                backgroundColor: theme.colors.goalAccentLight,
-                                borderRadius: theme.radii.card,
-                            },
-                        ]}
-                    >
-                        <Text style={{ fontSize: 18, marginRight: 8 }}>📅</Text>
-                        <Box flex={1}>
-                            <Text variant="caption" weight="bold" style={{ color: theme.colors.goalAccent }}>
-                                This Month
-                            </Text>
-                            <Text variant="body" weight="semibold" color="textHeading">
-                                {formatCurrency(Math.round(summary.monthlyRequired))} needed across {summary.totalGoals} goal{summary.totalGoals !== 1 ? 's' : ''}
-                            </Text>
-                        </Box>
-                    </Box>
-                )}
 
-                {/* Summary Card */}
+                {/* Hero Dashboard Section */}
                 {summary && (
-                    <Box
-                        mx="md"
-                        mt="md"
-                        p="lg"
-                        bg="surface"
-                        row
-                        style={[
-                            styles.summaryCard,
-                            {
-                                borderRadius: theme.radii.card,
-                                shadowColor: theme.colors.shadow,
-                            },
-                        ]}
-                    >
-                        <Box flex={1} center>
-                            <Text variant="caption" color="tertiary">Total Target</Text>
-                            <Text variant="subheading" weight="bold" color="textHeading" mt="xs">
-                                {formatCurrency(summary.totalTargetAmount)}
-                            </Text>
+                    <Box mx="md" mt="md" mb="lg" style={styles.heroContainer}>
+                        <Box row align="center" justify="space-between" mb="lg">
+                            <Box flex={1}>
+                                <Text variant="title" weight="bold" color="textHeading">Your Goals</Text>
+                                <Text variant="body" color="tertiary" mt="xs">
+                                    {summary.totalGoals} active goal{summary.totalGoals !== 1 ? 's' : ''}
+                                </Text>
+                            </Box>
+
+                            <TouchableOpacity
+                                onPress={() => setShowAddSheet(true)}
+                                accessibilityLabel="Add Goal"
+                                accessibilityRole="button"
+                                style={[
+                                    styles.addBtnFab,
+                                    { backgroundColor: theme.colors.primary, shadowColor: theme.colors.primary }
+                                ]}
+                            >
+                                <Ionicons name="add" size={24} color={theme.colors.surface} />
+                            </TouchableOpacity>
                         </Box>
-                        <Box flex={1} center>
-                            <Text variant="caption" color="tertiary">Funded</Text>
-                            <Text variant="subheading" weight="bold" style={{ color: theme.colors.goalAccent }} mt="xs">
-                                {formatCurrency(summary.totalFundedAmount)}
-                            </Text>
+
+                        <Box row align="center" justify="space-between" mb="lg">
+                            <AnimatedCircleProgress
+                                progress={totalProgress}
+                                size={140}
+                                strokeWidth={12}
+                                color={theme.colors.primary}
+                                emptyColor={theme.colors.border}
+                                useGradient={true}
+                                gradientColors={[theme.colors.primary, theme.colors.goalCompleted]}
+                            >
+                                <Text variant="subheading" weight="bold" color="textHeading">
+                                    {Math.round(totalProgress)}%
+                                </Text>
+                                <Text variant="caption" color="tertiary">Funded</Text>
+                            </AnimatedCircleProgress>
+
+                            <Box flex={1} ml="lg">
+                                <Box mb="md">
+                                    <Text variant="caption" color="tertiary">Total Saved</Text>
+                                    <Text variant="title" weight="bold" color="textHeading" mt="xxs">
+                                        {formatCurrency(summary.totalFundedAmount)}
+                                    </Text>
+                                </Box>
+                                <Box>
+                                    <Text variant="caption" color="tertiary">Total Target</Text>
+                                    <Text variant="body" weight="semibold" color="textHeading" mt="xxs">
+                                        {formatCurrency(summary.totalTargetAmount)}
+                                    </Text>
+                                </Box>
+                            </Box>
                         </Box>
+
+                        {/* Next Action Strip (Glassmorphism feel) */}
+                        {summary.monthlyRequired > 0 && (
+                            <Box
+                                p="md"
+                                row
+                                align="center"
+                                style={[
+                                    styles.actionStrip,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderRadius: theme.radii.card,
+                                        borderWidth: 1,
+                                        borderColor: theme.colors.primary + '30',
+                                    },
+                                ]}
+                            >
+                                <Box
+                                    center
+                                    style={[styles.actionIconBox, { backgroundColor: theme.colors.primary + '20' }]}
+                                >
+                                    <Text style={{ fontSize: 20 }}>📅</Text>
+                                </Box>
+                                <Box flex={1} ml="md">
+                                    <Text variant="caption" weight="bold" style={{ color: theme.colors.primary }}>
+                                        Monthly Required
+                                    </Text>
+                                    <Text variant="body" weight="semibold" color="textHeading">
+                                        {formatCurrency(Math.round(summary.monthlyRequired))}/mo to stay on track
+                                    </Text>
+                                </Box>
+                            </Box>
+                        )}
                     </Box>
                 )}
 
-                {/* Add Button */}
-                <Box row justify="flex-end" mx="md" mt="md">
-                    <TouchableOpacity
-                        onPress={() => setShowAddSheet(true)}
-                        accessibilityLabel="Add Goal"
-                        accessibilityRole="button"
-                        testID="add-goal-button"
-                        activeOpacity={0.8}
-                        style={[
-                            styles.addBtn,
-                            {
-                                backgroundColor: theme.colors.goalAccent,
-                            },
+                {/* Tab Selector */}
+                <Box mx="md" mb="md">
+                    <AnimatedTabSelector
+                        tabs={[
+                            { id: 'all', label: 'All' },
+                            { id: 'savings', label: 'Savings' },
+                            { id: 'debt', label: 'Debt' },
+                            { id: 'completed', label: 'Completed' },
                         ]}
-                    >
-                        <Ionicons name="add" size={22} color={theme.colors.inverseText} />
-                    </TouchableOpacity>
+                        activeTabId={activeTab}
+                        onTabChange={setActiveTab}
+                    />
                 </Box>
 
-                {/* Savings Goals Section */}
-                {savingsGoals.length > 0 && (
-                    <Box mt="md">
-                        <Box mx="md" mb="sm">
-                            <Text variant="caption" weight="bold" color="tertiary">
-                                SAVINGS GOALS
-                            </Text>
+                {/* Goals Bento Grid */}
+                <Box mx="md">
+                    {filteredGoals.length === 0 ? (
+                        <Box py="xl" center>
+                            <Text variant="body" color="tertiary">No goals found for this category.</Text>
                         </Box>
-                        {savingsGoals.map(goal => (
-                            <GoalCard key={goal.id} goal={goal} onPress={handleGoalPress} />
-                        ))}
-                    </Box>
-                )}
-
-                {/* Debt Goals Section */}
-                {debtGoals.length > 0 && (
-                    <Box mt="md">
-                        <Box mx="md" mb="sm">
-                            <Text variant="caption" weight="bold" color="tertiary">
-                                DEBT PAYOFF GOALS
-                            </Text>
-                        </Box>
-                        {debtGoals.map(goal => (
-                            <GoalCard key={goal.id} goal={goal} onPress={handleGoalPress} />
-                        ))}
-                    </Box>
-                )}
-
-                {/* Completed / Archived Section */}
-                {completedGoals.length > 0 && (
-                    <Box mt="lg">
-                        <Box mx="md" mb="sm">
-                            <Text variant="caption" weight="bold" color="tertiary">
-                                COMPLETED
-                            </Text>
-                        </Box>
-                        {completedGoals.map(goal => (
-                            <GoalCard key={goal.id} goal={goal} onPress={handleGoalPress} />
-                        ))}
-                    </Box>
-                )}
+                    ) : (
+                        <View style={styles.bentoGrid}>
+                            {filteredGoals.map((goal, index) => {
+                                // First item spans full width, others take 50%
+                                const isFullWidth = index === 0 && filteredGoals.length % 2 !== 0;
+                                return (
+                                    <View key={goal.id} style={{ width: isFullWidth ? '100%' : '48%', marginBottom: 16 }}>
+                                        <GoalCard goal={goal} onPress={handleGoalPress} isCompact={!isFullWidth} />
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    )}
+                </Box>
 
                 <Box height={120} />
             </ScrollView>
 
-            {/* Add Goal Sheet */}
             <AddGoalSheet
                 visible={showAddSheet}
                 onClose={() => setShowAddSheet(false)}
                 onSave={createGoal}
             />
 
-            {/* Goal Detail Sheet */}
             <GoalDetailSheet
                 visible={showDetailSheet}
                 goal={goalToShow}
@@ -229,20 +240,31 @@ export default function GoalOverview() {
 }
 
 const styles = StyleSheet.create({
-    actionStrip: {
-        // No shadow needed for this strip
+    heroContainer: {
+        // Minimal spacing
     },
-    summaryCard: {
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    addBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+    addBtnFab: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 6,
+        elevation: 6,
     },
+    actionStrip: {
+        // Glassmorphism approach
+    },
+    actionIconBox: {
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+    },
+    bentoGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+    }
 });

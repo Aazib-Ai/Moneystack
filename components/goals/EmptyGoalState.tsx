@@ -24,7 +24,7 @@ export default function EmptyGoalState({ onAddGoal }: EmptyGoalStateProps) {
                 center
                 style={[
                     styles.iconContainer,
-                    { backgroundColor: theme.colors.goalAccentLight },
+                    { backgroundColor: theme.colors.primary + '15' },
                 ]}
             >
                 <Text style={{ fontSize: 48 }}>🎯</Text>
