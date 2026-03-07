@@ -14,6 +14,7 @@ export const lightTheme = {
         primary: palette.lime,        // Core brand action color
         activeTab: palette.limeAcid,  // Active state for tabs/pills
         textOnActiveTab: palette.midnight, // Dark text for contrast on Lime
+        textOnPrimary: palette.textOnPrimary, // Dark text for any lime/primary surface
 
         // Semantic Colors (stable meaning)
         success: palette.lime,         // If brand → blue, success stays lime
@@ -40,6 +41,7 @@ export const lightTheme = {
         shadow: palette.shadow,        // Shadow color
         link: palette.linkBlue,        // Link text color
         navbarBackground: palette.midnight, // Dark, high contrast navbar
+        navbarIcon: palette.white,            // Inactive icon color on dark navbar
 
         // Category Colors
         categoryPink: palette.categoryPink,
@@ -113,7 +115,7 @@ export const lightTheme = {
     radii: {
         small: 8,        // Chips, tags
         input: 12,       // Input fields
-        card: 24,        // Cards (soft, friendly)
+        card: 16,        // Cards (soft, friendly)
         button: 999,     // Pill-shaped buttons
     },
 
@@ -146,6 +148,7 @@ export const darkTheme = {
         primary: palette.lime,        // Core brand action color
         activeTab: palette.limeAcid,
         textOnActiveTab: palette.midnight, // Always dark on Lime
+        textOnPrimary: palette.textOnPrimary, // Dark text for any lime/primary surface
 
         // Semantic Colors (inverted for dark mode)
         success: palette.lime,         // Consistent success color
@@ -172,6 +175,7 @@ export const darkTheme = {
         shadow: palette.shadow,        // Shadow color
         link: palette.linkBlue,        // Link text color
         navbarBackground: palette.darkSurface, // Consistent with surface in dark mode
+        navbarIcon: palette.white,               // Inactive icon color on dark navbar
 
         // Category Colors (Same as light for consistent branding)
         categoryPink: palette.categoryPink,
@@ -245,7 +249,7 @@ export const darkTheme = {
     radii: {
         small: 8,        // Chips, tags
         input: 12,       // Input fields
-        card: 24,        // Cards (soft, friendly)
+        card: 16,        // Cards (soft, friendly)
         button: 999,     // Pill-shaped buttons
     },
 

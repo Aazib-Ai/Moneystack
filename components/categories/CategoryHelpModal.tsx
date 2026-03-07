@@ -24,37 +24,33 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
     const sections = [
         {
             title: "Budget Rules (50/30/20)",
-            description: "Classify expenses to track your financial balance automatically.",
+            description: "Classify expenses to track your financial balance automatically. This is a classic budgeting method.",
             items: [
                 {
                     label: "Need (50%)",
                     icon: "shield-checkmark",
-                    color: theme.colors.expense, // Using expense color for needs
                     text: "Essential survival expenses like rent, groceries, and utilities."
                 },
                 {
                     label: "Want (30%)",
                     icon: "gift",
-                    color: theme.colors.primary,
                     text: "Discretionary lifestyle spending like dining out, hobbies, and travel."
                 },
                 {
                     label: "Exclude",
                     icon: "ban",
-                    color: theme.colors.tertiary,
                     text: "Non-budget items like reimbursed work expenses or tax payments."
                 }
             ]
         },
         {
             title: "Money Dials",
-            description: "Prioritize what matters most to you.",
+            description: "Prioritize what matters most to you and spend without guilt.",
             items: [
                 {
                     label: "Heart (Love)",
                     icon: "heart",
-                    color: theme.colors.moneyDial,
-                    text: "Mark categories you LOVE spending on. These are your priority areas where you shouldn't feel guilty about spending."
+                    text: "Mark categories you LOVE spending on. These are areas where you shouldn't feel restricted."
                 }
             ]
         }
@@ -82,7 +78,7 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
                     >
                         {/* Header */}
                         <Box row justify="space-between" align="center" mb="lg">
-                            <Text variant="title" weight="bold">Category Guide</Text>
+                            <Text variant="title" weight="bold" color="textHeading">Category Guide</Text>
                             <Pressable onPress={onClose} hitSlop={12}>
                                 <Ionicons name="close" size={24} color={theme.colors.textHeading} />
                             </Pressable>
@@ -94,7 +90,7 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
                                     <Text variant="subheading" weight="bold" color="textHeading" style={{ marginBottom: 4 }}>
                                         {section.title}
                                     </Text>
-                                    <Text variant="body" color="textBody" style={{ marginBottom: 16, opacity: 0.8 }}>
+                                    <Text variant="body" weight="medium" color="textHeading" style={{ marginBottom: 16, opacity: 0.9 }}>
                                         {section.description}
                                     </Text>
 
@@ -109,6 +105,8 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
                                                     backgroundColor: theme.colors.background,
                                                     padding: 12,
                                                     borderRadius: theme.radii.small,
+                                                    borderWidth: 1,
+                                                    borderColor: theme.colors.border,
                                                 }}
                                             >
                                                 <View
@@ -116,18 +114,20 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
                                                         width: 40,
                                                         height: 40,
                                                         borderRadius: 20,
-                                                        backgroundColor: item.color + '15',
+                                                        backgroundColor: theme.colors.surface,
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
+                                                        borderWidth: 1,
+                                                        borderColor: theme.colors.border,
                                                     }}
                                                 >
-                                                    <Ionicons name={item.icon as any} size={20} color={item.color} />
+                                                    <Ionicons name={item.icon as any} size={20} color={theme.colors.textHeading} />
                                                 </View>
                                                 <Box style={{ flex: 1 }}>
                                                     <Text variant="body" weight="bold" color="textHeading">
                                                         {item.label}
                                                     </Text>
-                                                    <Text variant="caption" color="textBody" style={{ marginTop: 2, lineHeight: 18 }}>
+                                                    <Text variant="caption" weight="medium" color="textHeading" style={{ marginTop: 2, lineHeight: 18, opacity: 0.85 }}>
                                                         {item.text}
                                                     </Text>
                                                 </Box>
@@ -149,7 +149,7 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
                                 ]}
                                 onPress={onClose}
                             >
-                                <Text variant="subheading" weight="bold" color="secondary">
+                                <Text variant="subheading" weight="bold" color="textOnPrimary">
                                     Got it
                                 </Text>
                             </Pressable>
@@ -164,9 +164,9 @@ export const CategoryHelpModal: React.FC<CategoryHelpModalProps> = ({
 const styles = StyleSheet.create({
     backdrop: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: 'rgba(0,0,0,0.6)',
         justifyContent: 'center',
-        padding: 20,
+        padding: 24,
     },
     centeredView: {
         flex: 1,
@@ -177,14 +177,14 @@ const styles = StyleSheet.create({
         padding: 24,
         maxHeight: '85%',
         width: '100%',
-        maxWidth: 400, // Good for extensive tablets
+        maxWidth: 400,
         elevation: 5,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
     },
     button: {
-        height: 50,
+        height: 54,
         alignItems: 'center',
         justifyContent: 'center',
     }

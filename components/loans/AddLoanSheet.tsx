@@ -9,7 +9,7 @@ import { Box, Text } from '@/components/ui';
 import { calculateEMI, calculateRemainingTerm } from '@/services/loanCalculations';
 import { CreateLoanInput, LoanType } from '@/types/loan';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
     KeyboardAvoidingView,
     Modal,
@@ -19,6 +19,7 @@ import {
     TextInput,
     TouchableOpacity
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
 interface AddLoanSheetProps {
@@ -41,6 +42,7 @@ type LoanEntryMode = 'existing' | 'new';
 
 export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetProps) {
     const { theme } = useUnistyles();
+    const insets = useSafeAreaInsets();
 
     // Mode
     const [mode, setMode] = useState<LoanEntryMode>('existing');
@@ -59,19 +61,23 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
     const [termMonths, setTermMonths] = useState('');
     const [termUnit, setTermUnit] = useState<'months' | 'years'>('years'); // Usually years for new loans
 
-    // Optional fields
-    const [showAdvanced, setShowAdvanced] = useState(false);
+    // Other fields
     const [lender, setLender] = useState('');
     const [dueDay, setDueDay] = useState('1');
     const [isSaving, setIsSaving] = useState(false);
+    const [errors, setErrors] = useState<Record<string, boolean>>({});
+
+    // Refs for making hugging suffix containers tappable
+    const interestRefExisting = useRef<TextInput>(null);
+    const interestRefNew = useRef<TextInput>(null);
 
     // Live Math logic
     const calculatedEMI = useMemo(() => {
         if (mode === 'new') {
             const p = parseFloat(principal);
-            const r = parseFloat(interestRate);
+            const r = interestRate === '' ? 0 : parseFloat(interestRate);
             const months = termUnit === 'years' ? parseInt(termMonths) * 12 : parseInt(termMonths);
-            if (p > 0 && r >= 0 && months > 0) return calculateEMI(p, r, months);
+            if (p > 0 && !isNaN(r) && r >= 0 && months > 0) return calculateEMI(p, r, months);
         }
         return null;
     }, [mode, principal, interestRate, termMonths, termUnit]);
@@ -79,30 +85,41 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
     const calculatedRemainingTerm = useMemo(() => {
         if (mode === 'existing') {
             const bal = parseFloat(remainingBalance);
-            const r = parseFloat(interestRate);
+            const r = interestRate === '' ? 0 : parseFloat(interestRate);
             const emi = parseFloat(monthlyEmi);
-            if (bal > 0 && r >= 0 && emi > 0) return calculateRemainingTerm(bal, r, emi);
+            if (bal > 0 && !isNaN(r) && r >= 0 && emi > 0) return calculateRemainingTerm(bal, r, emi);
         }
         return null;
     }, [mode, remainingBalance, interestRate, monthlyEmi]);
 
-    const canSave = useMemo(() => {
-        const r = parseFloat(interestRate);
-        if (isNaN(r) || r < 0) return false;
+    const handleSave = useCallback(async () => {
+        let newErrors: Record<string, boolean> = {};
+
+        const r = interestRate === '' ? 0 : parseFloat(interestRate);
+        const day = parseInt(dueDay, 10);
+
+        if (isNaN(r) || r < 0) newErrors.interestRate = true;
+        if (isNaN(day) || day < 1 || day > 31) newErrors.dueDay = true;
 
         if (mode === 'existing') {
             const bal = parseFloat(remainingBalance);
             const emi = parseFloat(monthlyEmi);
-            return bal > 0 && emi > 0 && (calculatedRemainingTerm || 0) < 999;
+            if (isNaN(bal) || bal <= 0) newErrors.remainingBalance = true;
+            if (isNaN(emi) || emi <= 0) newErrors.monthlyEmi = true;
         } else {
             const p = parseFloat(principal);
             const t = parseInt(termMonths);
-            return p > 0 && t > 0;
+            if (isNaN(p) || p <= 0) newErrors.principal = true;
+            if (isNaN(t) || t <= 0) newErrors.termMonths = true;
         }
-    }, [mode, remainingBalance, monthlyEmi, principal, termMonths, interestRate, calculatedRemainingTerm]);
 
-    const handleSave = useCallback(async () => {
-        if (!canSave || isSaving) return;
+        setErrors(newErrors);
+
+        if (Object.keys(newErrors).length > 0) {
+            return;
+        }
+
+        if (isSaving) return;
 
         setIsSaving(true);
         try {
@@ -112,7 +129,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
             if (mode === 'existing') {
                 await onSave({
                     principal: parseFloat(remainingBalance),
-                    interestRate: parseFloat(interestRate),
+                    interestRate: interestRate === '' ? 0 : parseFloat(interestRate),
                     termMonths: 0, // Signals backend to calculate from knownEMI
                     knownEMI: parseFloat(monthlyEmi),
                     name: finalName,
@@ -125,7 +142,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                 const months = termUnit === 'years' ? parseInt(termMonths) * 12 : parseInt(termMonths);
                 await onSave({
                     principal: parseFloat(principal),
-                    interestRate: parseFloat(interestRate),
+                    interestRate: interestRate === '' ? 0 : parseFloat(interestRate),
                     termMonths: months,
                     name: finalName,
                     loanType,
@@ -143,7 +160,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
             setTermMonths('');
             setName('');
             setLender('');
-            setShowAdvanced(false);
+            setDueDay('1');
             setMode('existing');
             onClose();
         } catch (error) {
@@ -151,10 +168,10 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
         } finally {
             setIsSaving(false);
         }
-    }, [canSave, isSaving, mode, remainingBalance, monthlyEmi, interestRate, principal, termMonths, termUnit, name, loanType, lender, dueDay, onSave, onClose]);
+    }, [isSaving, mode, remainingBalance, monthlyEmi, interestRate, principal, termMonths, termUnit, name, loanType, lender, dueDay, onSave, onClose]);
 
     const InputHeader = ({ title }: { title: string }) => (
-        <Text variant="caption" weight="bold" color="tertiary" mb="xs" style={{ letterSpacing: 0.5 }}>
+        <Text variant="caption" weight="bold" color="textHeading" mb="xs" style={{ letterSpacing: 0.5 }}>
             {title}
         </Text>
     );
@@ -166,342 +183,354 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
             presentationStyle="pageSheet"
             onRequestClose={onClose}
         >
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                style={{ flex: 1, backgroundColor: theme.colors.background }}
-            >
-                {/* Header Navbar */}
-                <Box row justify="space-between" align="center" p="md" style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
-                    <TouchableOpacity onPress={onClose} style={{ padding: 4 }}>
-                        <Text variant="body" color="tertiary">Cancel</Text>
-                    </TouchableOpacity>
-                    <Text variant="subheading" weight="bold" color="textHeading">Add Loan</Text>
-                    <Box style={{ width: 50 }} />
-                </Box>
-
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-
-                    {/* Segmented Control */}
-                    <Box mx="md" mt="md" mb="lg" row style={[styles.segmentContainer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-                        <TouchableOpacity
-                            style={[styles.segmentBtn, mode === 'existing' && { backgroundColor: theme.colors.primary }]}
-                            onPress={() => setMode('existing')}
-                            activeOpacity={0.8}
-                        >
-                            <Text variant="caption" weight="bold" style={{ color: mode === 'existing' ? theme.colors.inverseText : theme.colors.tertiary }}>
-                                Existing Loan
-                            </Text>
+            <Box style={{ flex: 1, backgroundColor: theme.colors.background, paddingBottom: insets.bottom }}>
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                    style={{ flex: 1 }}
+                >
+                    {/* Header Navbar */}
+                    <Box row justify="space-between" align="center" px="md" pb="md" style={{ paddingTop: Math.max(insets.top, 16), borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
+                        <TouchableOpacity onPress={onClose} style={{ padding: 4, flexDirection: 'row', alignItems: 'center' }}>
+                            <Ionicons name="close" size={24} color={theme.colors.tertiary} style={{ marginRight: 4 }} />
+                            <Text variant="body" color="tertiary">Cancel</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity
-                            style={[styles.segmentBtn, mode === 'new' && { backgroundColor: theme.colors.primary }]}
-                            onPress={() => setMode('new')}
-                            activeOpacity={0.8}
-                        >
-                            <Text variant="caption" weight="bold" style={{ color: mode === 'new' ? theme.colors.inverseText : theme.colors.tertiary }}>
-                                New Loan
-                            </Text>
-                        </TouchableOpacity>
+                        <Text variant="subheading" weight="bold" color="textHeading">Add Loan</Text>
+                        <Box style={{ width: 80 }} />
                     </Box>
 
-                    {/* Pre-fill microcopy */}
-                    <Box px="md" mb="lg">
-                        <Text variant="body" color="tertiary">
-                            {mode === 'existing'
-                                ? "Enter your current remaining balance and EMI. We'll mathematically figure out the rest."
-                                : "Planning to borrow? We'll calculate your exact monthly EMI."}
-                        </Text>
-                    </Box>
+                    <ScrollView
+                        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 100) }]}
+                        showsVerticalScrollIndicator={false}
+                    >
 
-                    {/* ALWAYS VISIBLE: Loan Type & Name to encourage personalization */}
-                    <Box mx="md" mb="md">
-                        <InputHeader title="LOAN TYPE" />
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                            <Box row style={{ gap: 8, paddingBottom: 4 }}>
-                                {LOAN_TYPES.map((type) => (
-                                    <TouchableOpacity
-                                        key={type.id}
-                                        onPress={() => setLoanType(type.id)}
-                                        style={[
-                                            styles.typeChip,
-                                            {
-                                                backgroundColor: loanType === type.id
-                                                    ? (theme.colors.primary + '20')
-                                                    : theme.colors.surface,
-                                                borderColor: loanType === type.id
-                                                    ? theme.colors.primary
-                                                    : theme.colors.border,
-                                            },
-                                        ]}
-                                    >
-                                        <Text style={{ fontSize: 18 }}>{type.icon}</Text>
-                                        <Text
-                                            variant="caption"
-                                            weight={loanType === type.id ? 'bold' : 'medium'}
-                                            style={{
-                                                color: loanType === type.id ? theme.colors.primary : theme.colors.tertiary,
-                                                marginLeft: 6,
-                                            }}
+                        {/* Segmented Control */}
+                        <Box mx="md" mt="md" mb="lg" row style={[styles.segmentContainer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+                            <TouchableOpacity
+                                style={[styles.segmentBtn, mode === 'existing' && { backgroundColor: theme.colors.primary }]}
+                                onPress={() => setMode('existing')}
+                                activeOpacity={0.8}
+                            >
+                                <Text variant="caption" weight="bold" style={{ color: mode === 'existing' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                    Existing Loan
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={[styles.segmentBtn, mode === 'new' && { backgroundColor: theme.colors.primary }]}
+                                onPress={() => setMode('new')}
+                                activeOpacity={0.8}
+                            >
+                                <Text variant="caption" weight="bold" style={{ color: mode === 'new' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                    New Loan
+                                </Text>
+                            </TouchableOpacity>
+                        </Box>
+
+                        {/* Pre-fill microcopy */}
+                        <Box px="md" mb="lg">
+                            <Text variant="body" color="textHeading">
+                                {mode === 'existing'
+                                    ? "Enter your current remaining balance and EMI. We'll mathematically figure out the rest."
+                                    : "Planning to borrow? We'll calculate your exact monthly EMI."}
+                            </Text>
+                        </Box>
+
+                        {/* ALWAYS VISIBLE: Loan Type & Name to encourage personalization */}
+                        <Box mx="md" mb="md">
+                            <InputHeader title="LOAN TYPE" />
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 32 }}>
+                                <Box row style={{ gap: 8, paddingBottom: 4 }}>
+                                    {LOAN_TYPES.map((type) => (
+                                        <TouchableOpacity
+                                            key={type.id}
+                                            onPress={() => setLoanType(type.id)}
+                                            style={[
+                                                styles.typeChip,
+                                                {
+                                                    backgroundColor: loanType === type.id
+                                                        ? theme.colors.primary // Use pure primary for active background
+                                                        : theme.colors.surface,
+                                                    borderColor: loanType === type.id
+                                                        ? theme.colors.primary
+                                                        : theme.colors.border,
+                                                },
+                                            ]}
                                         >
-                                            {type.label}
-                                        </Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </Box>
-                        </ScrollView>
-                    </Box>
-
-                    <Box mx="md" mb="lg">
-                        <InputHeader title="LOAN NAME" />
-                        <TextInput
-                            value={name}
-                            onChangeText={setName}
-                            placeholder={`e.g., My ${LOAN_TYPES.find(t => t.id === loanType)?.label} Loan`}
-                            placeholderTextColor={theme.colors.tertiary + '66'}
-                            style={[
-                                styles.inputContainer,
-                                styles.input,
-                                {
-                                    backgroundColor: theme.colors.surface,
-                                    borderRadius: theme.radii.input,
-                                    borderColor: theme.colors.border,
-                                    color: theme.colors.textHeading,
-                                    fontFamily: theme.typography.fontFamily.medium,
-                                }
-                            ]}
-                        />
-                    </Box>
-
-                    {/* DYNAMIC FIELDS based on Entry Mode */}
-                    {mode === 'existing' ? (
-                        <>
-                            <Box mx="md" mb="md">
-                                <InputHeader title="CURRENT REMAINING BALANCE" />
-                                <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
-                                    <Text variant="subheading" color="tertiary" style={styles.prefix}>PKR</Text>
-                                    <TextInput
-                                        value={remainingBalance}
-                                        onChangeText={setRemainingBalance}
-                                        keyboardType="numeric"
-                                        placeholder="50,000"
-                                        placeholderTextColor={theme.colors.tertiary + '66'}
-                                        style={[styles.inputLarge, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.bold }]}
-                                    />
+                                            <Text style={{ fontSize: 18 }}>{type.icon}</Text>
+                                            <Text
+                                                variant="caption"
+                                                weight={loanType === type.id ? 'bold' : 'medium'}
+                                                style={{
+                                                    color: loanType === type.id ? theme.colors.textOnActiveTab : theme.colors.textHeading, // High contrast
+                                                    marginLeft: 6,
+                                                }}
+                                            >
+                                                {type.label}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
                                 </Box>
-                            </Box>
+                            </ScrollView>
+                        </Box>
 
-                            <Box row mx="md" mb="md" style={{ gap: 12 }}>
-                                <Box flex={1}>
-                                    <InputHeader title="MONTHLY EMI" />
-                                    <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
-                                        <Text variant="body" color="tertiary" style={styles.prefix}>PKR</Text>
+                        <Box mx="md" mb="lg">
+                            <InputHeader title="LOAN NAME" />
+                            <TextInput
+                                value={name}
+                                onChangeText={setName}
+                                placeholder={`e.g., My ${LOAN_TYPES.find(t => t.id === loanType)?.label} Loan`}
+                                placeholderTextColor={theme.colors.tertiary + '80'} // Lighter placeholder for contrast discrimination
+                                style={[
+                                    styles.inputContainer,
+                                    styles.input,
+                                    {
+                                        backgroundColor: theme.colors.surface, // Back to surface
+                                        borderRadius: theme.radii.input,
+                                        borderColor: theme.colors.tertiary + '40', // Darker border for contrast
+                                        color: theme.colors.textHeading,
+                                        fontFamily: theme.typography.fontFamily.medium,
+                                    }
+                                ]}
+                            />
+                        </Box>
+
+                        {/* Lender */}
+                        <Box mx="md" mb="lg">
+                            <InputHeader title="LENDER / BANK (OPTIONAL)" />
+                            <TextInput
+                                value={lender}
+                                onChangeText={setLender}
+                                placeholder="e.g., HBL, Askari Bank"
+                                placeholderTextColor={theme.colors.tertiary + '80'}
+                                style={[
+                                    styles.inputContainer,
+                                    styles.input,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderRadius: theme.radii.input,
+                                        borderColor: theme.colors.tertiary + '40',
+                                        color: theme.colors.textHeading,
+                                        fontFamily: theme.typography.fontFamily.medium,
+                                    },
+                                ]}
+                            />
+                        </Box>
+
+                        {/* Due Day - Constrained input */}
+                        <Box mx="md" mb="lg">
+                            <InputHeader title="PAYMENT DUE DAY" />
+                            <TextInput
+                                value={dueDay}
+                                onChangeText={(text) => {
+                                    const numericValue = text.replace(/[^0-9]/g, '');
+                                    if (numericValue === '') {
+                                        setDueDay('');
+                                    } else {
+                                        const num = parseInt(numericValue, 10);
+                                        if (num >= 1 && num <= 31) {
+                                            setDueDay(numericValue);
+                                        }
+                                    }
+                                }}
+                                keyboardType="number-pad"
+                                placeholder="1"
+                                placeholderTextColor={theme.colors.tertiary + '80'}
+                                style={[
+                                    styles.inputContainer,
+                                    styles.input,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderRadius: theme.radii.input,
+                                        borderColor: errors.dueDay ? theme.colors.error : theme.colors.tertiary + '40',
+                                        color: theme.colors.textHeading,
+                                        fontFamily: theme.typography.fontFamily.medium,
+                                    },
+                                ]}
+                            />
+                            <Text variant="caption" color="textHeading" mt="xs">
+                                Usually day 1 to 31 of each month.
+                            </Text>
+                        </Box>
+
+                        {/* DYNAMIC FIELDS based on Entry Mode */}
+                        {mode === 'existing' ? (
+                            <>
+                                <Box mx="md" mb="md">
+                                    <InputHeader title="CURRENT REMAINING BALANCE" />
+                                    <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: errors.remainingBalance ? theme.colors.error : theme.colors.tertiary + '40' }]}>
+                                        <Text variant="subheading" color="tertiary" style={styles.prefix}>PKR</Text>
                                         <TextInput
-                                            value={monthlyEmi}
-                                            onChangeText={setMonthlyEmi}
+                                            value={remainingBalance}
+                                            onChangeText={setRemainingBalance}
                                             keyboardType="numeric"
-                                            placeholder="5,000"
-                                            placeholderTextColor={theme.colors.tertiary + '66'}
-                                            style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
+                                            placeholder="50,000"
+                                            placeholderTextColor={theme.colors.tertiary + '80'}
+                                            style={[styles.inputLarge, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.bold }]}
                                         />
                                     </Box>
                                 </Box>
-                                <Box flex={1}>
-                                    <InputHeader title="INTEREST (APR)" />
-                                    <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
+
+                                <Box row mx="md" mb="md" style={{ gap: 12 }}>
+                                    <Box flex={1}>
+                                        <InputHeader title="MONTHLY EMI" />
+                                        <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: errors.monthlyEmi ? theme.colors.error : theme.colors.tertiary + '40' }]}>
+                                            <Text variant="body" color="tertiary" style={styles.prefix}>PKR</Text>
+                                            <TextInput
+                                                value={monthlyEmi}
+                                                onChangeText={setMonthlyEmi}
+                                                keyboardType="numeric"
+                                                placeholder="5,000"
+                                                placeholderTextColor={theme.colors.tertiary + '80'}
+                                                style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
+                                            />
+                                        </Box>
+                                    </Box>
+                                    <Box flex={1}>
+                                        <InputHeader title="INTEREST (APR)" />
+                                        <TouchableOpacity
+                                            activeOpacity={1}
+                                            onPress={() => interestRefExisting.current?.focus()}
+                                            style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: errors.interestRate ? theme.colors.error : theme.colors.tertiary + '40', flexDirection: 'row', alignItems: 'center' }]}
+                                        >
+                                            <TextInput
+                                                ref={interestRefExisting}
+                                                value={interestRate}
+                                                onChangeText={setInterestRate}
+                                                keyboardType="decimal-pad"
+                                                placeholder="12"
+                                                placeholderTextColor={theme.colors.tertiary + '80'}
+                                                style={{ fontSize: 16, color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium, flex: undefined, minWidth: 20 }}
+                                            />
+                                            <Text variant="body" color="textHeading" style={{ marginLeft: 2, fontFamily: theme.typography.fontFamily.medium }}>%</Text>
+                                        </TouchableOpacity>
+                                    </Box>
+                                </Box>
+
+                                {calculatedRemainingTerm !== null && (
+                                    <Box mx="md" mt="sm" p="md" bg="surface" style={{ borderRadius: theme.radii.input, borderWidth: 1, borderColor: theme.colors.border }}>
+                                        <Box row justify="space-between" align="center">
+                                            <Text variant="caption" color="tertiary">Estimated Remaining Term</Text>
+                                            <Text variant="body" weight="bold" style={{ color: calculatedRemainingTerm >= 1200 ? theme.colors.error : theme.colors.primary }}>
+                                                {calculatedRemainingTerm >= 1200 ? 'Invalid EMI/APR' : `${calculatedRemainingTerm} months`}
+                                            </Text>
+                                        </Box>
+                                    </Box>
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                <Box mx="md" mb="md">
+                                    <InputHeader title="ORIGINAL LOAN AMOUNT" />
+                                    <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: errors.principal ? theme.colors.error : theme.colors.tertiary + '40' }]}>
+                                        <Text variant="subheading" color="tertiary" style={styles.prefix}>PKR</Text>
                                         <TextInput
+                                            value={principal}
+                                            onChangeText={setPrincipal}
+                                            keyboardType="numeric"
+                                            placeholder="100,000"
+                                            placeholderTextColor={theme.colors.tertiary + '80'}
+                                            style={[styles.inputLarge, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.bold }]}
+                                        />
+                                    </Box>
+                                </Box>
+
+                                <Box mx="md" mb="md">
+                                    <InputHeader title="INTEREST RATE (APR)" />
+                                    <TouchableOpacity
+                                        activeOpacity={1}
+                                        onPress={() => interestRefNew.current?.focus()}
+                                        style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: errors.interestRate ? theme.colors.error : theme.colors.tertiary + '40', flexDirection: 'row', alignItems: 'center' }]}
+                                    >
+                                        <TextInput
+                                            ref={interestRefNew}
                                             value={interestRate}
                                             onChangeText={setInterestRate}
                                             keyboardType="decimal-pad"
                                             placeholder="12"
-                                            placeholderTextColor={theme.colors.tertiary + '66'}
-                                            style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
+                                            placeholderTextColor={theme.colors.tertiary + '80'}
+                                            style={{ fontSize: 16, color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium, flex: undefined, minWidth: 20 }}
                                         />
-                                        <Text variant="body" color="tertiary" style={styles.suffix}>%</Text>
+                                        <Text variant="body" color="textHeading" style={{ marginLeft: 2, fontFamily: theme.typography.fontFamily.medium }}>%</Text>
+                                    </TouchableOpacity>
+                                </Box>
+
+                                <Box mx="md" mb="md">
+                                    <InputHeader title="LOAN TERM" />
+                                    <Box row style={{ gap: 8 }}>
+                                        <Box row align="center" style={[styles.inputContainer, { flex: 1, backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: errors.termMonths ? theme.colors.error : theme.colors.tertiary + '40' }]}>
+                                            <TextInput
+                                                value={termMonths}
+                                                onChangeText={setTermMonths}
+                                                keyboardType="number-pad"
+                                                placeholder={termUnit === 'years' ? '5' : '60'}
+                                                placeholderTextColor={theme.colors.tertiary + '80'}
+                                                style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
+                                            />
+                                        </Box>
+                                        <Box row style={[styles.toggleGroup, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
+                                            <TouchableOpacity
+                                                onPress={() => setTermUnit('months')}
+                                                style={[styles.toggleBtn, termUnit === 'months' && { backgroundColor: theme.colors.primary }]}
+                                            >
+                                                <Text variant="caption" weight="bold" style={{ color: termUnit === 'months' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                                    Mos
+                                                </Text>
+                                            </TouchableOpacity>
+                                            <TouchableOpacity
+                                                onPress={() => setTermUnit('years')}
+                                                style={[styles.toggleBtn, termUnit === 'years' && { backgroundColor: theme.colors.primary }]}
+                                            >
+                                                <Text variant="caption" weight="bold" style={{ color: termUnit === 'years' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                                    Yrs
+                                                </Text>
+                                            </TouchableOpacity>
+                                        </Box>
                                     </Box>
                                 </Box>
-                            </Box>
 
-                            {calculatedRemainingTerm !== null && (
-                                <Box mx="md" mt="sm" p="md" bg="surface" style={{ borderRadius: theme.radii.input, borderWidth: 1, borderColor: theme.colors.border }}>
-                                    <Box row justify="space-between" align="center">
-                                        <Text variant="caption" color="tertiary">Estimated Remaining Term</Text>
-                                        <Text variant="body" weight="bold" style={{ color: calculatedRemainingTerm >= 999 ? theme.colors.error : theme.colors.primary }}>
-                                            {calculatedRemainingTerm >= 999 ? 'Invalid EMI/APR' : `${calculatedRemainingTerm} months`}
-                                        </Text>
-                                    </Box>
-                                </Box>
-                            )}
-                        </>
-                    ) : (
-                        <>
-                            <Box mx="md" mb="md">
-                                <InputHeader title="ORIGINAL LOAN AMOUNT" />
-                                <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
-                                    <Text variant="subheading" color="tertiary" style={styles.prefix}>PKR</Text>
-                                    <TextInput
-                                        value={principal}
-                                        onChangeText={setPrincipal}
-                                        keyboardType="numeric"
-                                        placeholder="100,000"
-                                        placeholderTextColor={theme.colors.tertiary + '66'}
-                                        style={[styles.inputLarge, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.bold }]}
-                                    />
-                                </Box>
-                            </Box>
-
-                            <Box mx="md" mb="md">
-                                <InputHeader title="INTEREST RATE (APR)" />
-                                <Box row align="center" style={[styles.inputContainer, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
-                                    <TextInput
-                                        value={interestRate}
-                                        onChangeText={setInterestRate}
-                                        keyboardType="decimal-pad"
-                                        placeholder="12"
-                                        placeholderTextColor={theme.colors.tertiary + '66'}
-                                        style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
-                                    />
-                                    <Text variant="body" color="tertiary" style={styles.suffix}>%</Text>
-                                </Box>
-                            </Box>
-
-                            <Box mx="md" mb="md">
-                                <InputHeader title="LOAN TERM" />
-                                <Box row style={{ gap: 8 }}>
-                                    <Box row align="center" style={[styles.inputContainer, { flex: 1, backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
-                                        <TextInput
-                                            value={termMonths}
-                                            onChangeText={setTermMonths}
-                                            keyboardType="number-pad"
-                                            placeholder={termUnit === 'years' ? '5' : '60'}
-                                            placeholderTextColor={theme.colors.tertiary + '66'}
-                                            style={[styles.input, { color: theme.colors.textHeading, fontFamily: theme.typography.fontFamily.medium }]}
-                                        />
-                                    </Box>
-                                    <Box row style={[styles.toggleGroup, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
-                                        <TouchableOpacity
-                                            onPress={() => setTermUnit('months')}
-                                            style={[styles.toggleBtn, termUnit === 'months' && { backgroundColor: theme.colors.primary }]}
-                                        >
-                                            <Text variant="caption" weight="bold" style={{ color: termUnit === 'months' ? theme.colors.inverseText : theme.colors.tertiary }}>
-                                                Mos
+                                {calculatedEMI !== null && (
+                                    <Box mx="md" mt="sm" p="md" bg="surface" style={{ borderRadius: theme.radii.input, borderWidth: 1, borderColor: theme.colors.border }}>
+                                        <Box row justify="space-between" align="center">
+                                            <Text variant="caption" color="tertiary">Estimated Monthly EMI</Text>
+                                            <Text variant="subheading" weight="bold" style={{ color: theme.colors.primary }}>
+                                                PKR {Math.round(calculatedEMI).toLocaleString()}
                                             </Text>
-                                        </TouchableOpacity>
-                                        <TouchableOpacity
-                                            onPress={() => setTermUnit('years')}
-                                            style={[styles.toggleBtn, termUnit === 'years' && { backgroundColor: theme.colors.primary }]}
-                                        >
-                                            <Text variant="caption" weight="bold" style={{ color: termUnit === 'years' ? theme.colors.inverseText : theme.colors.tertiary }}>
-                                                Yrs
-                                            </Text>
-                                        </TouchableOpacity>
+                                        </Box>
                                     </Box>
-                                </Box>
-                            </Box>
+                                )}
+                            </>
+                        )}
 
-                            {calculatedEMI !== null && (
-                                <Box mx="md" mt="sm" p="md" bg="surface" style={{ borderRadius: theme.radii.input, borderWidth: 1, borderColor: theme.colors.border }}>
-                                    <Box row justify="space-between" align="center">
-                                        <Text variant="caption" color="tertiary">Estimated Monthly EMI</Text>
-                                        <Text variant="subheading" weight="bold" style={{ color: theme.colors.primary }}>
-                                            PKR {Math.round(calculatedEMI).toLocaleString()}
-                                        </Text>
-                                    </Box>
-                                </Box>
-                            )}
-                        </>
-                    )}
+                        <Box mx="md" mb="md" mt="xl" />
+                    </ScrollView>
+                </KeyboardAvoidingView>
 
-                    {/* Advanced Toggle */}
-                    <TouchableOpacity
-                        onPress={() => setShowAdvanced(!showAdvanced)}
-                        style={styles.advancedToggle}
-                        activeOpacity={0.7}
-                    >
-                        <Box row align="center" mx="md" py="lg" mt="md" style={{ borderTopWidth: 1, borderTopColor: theme.colors.border }}>
-                            <Ionicons name={showAdvanced ? 'options' : 'options-outline'} size={18} color={theme.colors.tertiary} />
-                            <Text variant="caption" weight="bold" color="tertiary" ml="sm" style={{ flex: 1 }}>
-                                {showAdvanced ? 'HIDE OPTIONAL DETAILS' : 'SHOW OPTIONAL DETAILS'}
-                            </Text>
-                            <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.tertiary} />
-                        </Box>
-                    </TouchableOpacity>
-
-                    {/* Advanced Fields */}
-                    {showAdvanced && (
-                        <Box mt="xs">
-                            {/* Lender */}
-                            <Box mx="md" mb="md">
-                                <InputHeader title="LENDER / BANK (OPTIONAL)" />
-                                <TextInput
-                                    value={lender}
-                                    onChangeText={setLender}
-                                    placeholder="e.g., HBL, Askari Bank"
-                                    placeholderTextColor={theme.colors.tertiary + '66'}
-                                    style={[
-                                        styles.inputContainer,
-                                        styles.input,
-                                        {
-                                            backgroundColor: theme.colors.surface,
-                                            borderRadius: theme.radii.input,
-                                            borderColor: theme.colors.border,
-                                            color: theme.colors.textHeading,
-                                            fontFamily: theme.typography.fontFamily.medium,
-                                        },
-                                    ]}
-                                />
-                            </Box>
-
-                            {/* Due Day */}
-                            <Box mx="md" mb="md">
-                                <InputHeader title="PAYMENT DUE DAY (OPTIONAL)" />
-                                <TextInput
-                                    value={dueDay}
-                                    onChangeText={setDueDay}
-                                    keyboardType="number-pad"
-                                    placeholder="1"
-                                    placeholderTextColor={theme.colors.tertiary + '66'}
-                                    style={[
-                                        styles.inputContainer,
-                                        styles.input,
-                                        {
-                                            backgroundColor: theme.colors.surface,
-                                            borderRadius: theme.radii.input,
-                                            borderColor: theme.colors.border,
-                                            color: theme.colors.textHeading,
-                                            fontFamily: theme.typography.fontFamily.medium,
-                                        },
-                                    ]}
-                                />
-                                <Text variant="caption" color="tertiary" mt="xs">
-                                    Usually day 1 to 31 of each month.
-                                </Text>
-                            </Box>
-                        </Box>
-                    )}
-
-                    {/* Save Button */}
+                {/* Always-visible Save Button at the bottom */}
+                <Box pt="xs" style={{ paddingBottom: Math.max(insets.bottom, 16), alignItems: 'center', position: 'absolute', bottom: 0, left: 0, right: 0 }}>
                     <TouchableOpacity
                         onPress={handleSave}
-                        disabled={!canSave || isSaving}
+                        disabled={isSaving}
                         activeOpacity={0.8}
                         style={[styles.primaryBtn, {
-                            backgroundColor: canSave ? theme.colors.primary : theme.colors.border,
-                            marginHorizontal: 16,
-                            marginTop: 32,
+                            backgroundColor: theme.colors.primary,
                             opacity: isSaving ? 0.6 : 1,
+                            width: '90%',
+                            shadowColor: theme.colors.shadow,
+                            shadowOffset: { width: 0, height: 4 },
+                            shadowOpacity: 0.15,
+                            shadowRadius: 12,
+                            elevation: 5,
                         }]}
                     >
                         <Text
                             variant="body"
                             weight="bold"
-                            style={{ color: canSave ? theme.colors.textOnActiveTab : theme.colors.tertiary }}
+                            style={{ color: theme.colors.textOnActiveTab }}
                         >
                             {isSaving ? 'Saving...' : 'Save Loan'}
                         </Text>
                     </TouchableOpacity>
-
-                    <Box height={60} />
-                </ScrollView>
-            </KeyboardAvoidingView>
+                </Box>
+            </Box>
         </Modal>
     );
 }

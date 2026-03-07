@@ -46,10 +46,11 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                 style={[
                     styles.card,
                     {
-                        borderRadius: theme.radii.card,
-                        shadowColor: theme.colors.shadow,
-                        borderLeftColor: isTarget ? theme.colors.primary : 'transparent',
-                        borderLeftWidth: isTarget ? 3 : 0,
+                        borderRadius: 12, // Consistent with the "little flate" look
+                        borderWidth: 1,
+                        borderColor: theme.colors.border,
+                        borderLeftColor: isTarget ? theme.colors.primary : theme.colors.border,
+                        borderLeftWidth: isTarget ? 3 : 1,
                     },
                 ]}
             >
@@ -150,14 +151,14 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                         align="center"
                         style={[
                             styles.targetBadge,
-                            { backgroundColor: theme.colors.primary + '15' },
+                            { backgroundColor: theme.colors.loanAccent + '15' },
                         ]}
                     >
                         <Text style={{ fontSize: 12, marginRight: 4 }}>🎯</Text>
                         <Text
                             variant="caption"
                             weight="bold"
-                            style={{ color: theme.colors.primary }}
+                            style={{ color: theme.colors.loanAccent }}
                         >
                             Target Loan
                         </Text>
@@ -170,10 +171,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
 
 const styles = StyleSheet.create({
     card: {
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-        elevation: 2,
+        // No shadows or elevation for a flat look
     },
     iconBox: {
         width: 44,

@@ -110,22 +110,8 @@ export default function AccountScreen() {
                     <RefreshControl refreshing={isLoading} onRefresh={refresh} />
                 }
             >
-                {/* Net Worth Summary */}
-                <Box p="xl" bg="surface" style={[styles.summaryCard, { borderRadius: theme.radii.card, shadowColor: theme.colors.shadow }]}>
-                    <Text variant="body" color="tertiary" mb="xs" style={{ letterSpacing: 0.5 }}>TOTAL NET WORTH</Text>
-                    <Text variant="display" weight="bold" color="textHeading">
-                        PKR {netWorth.toLocaleString()}
-                    </Text>
-                    <Box row align="center" mt="md">
-                        <Box bg="primary" style={styles.indicator} />
-                        <Text variant="caption" color="primary" weight="semibold">
-                            {accounts.length} Active Accounts
-                        </Text>
-                    </Box>
-                </Box>
-
-                {/* Tabs Selection */}
-                <Box px="md" mt="sm" row style={styles.tabsContainer}>
+                {/* Tabs Selection — at the very top so context is clear immediately */}
+                <Box px="md" mt="md" row style={styles.tabsContainer}>
                     {tabs.map((tab) => {
                         const isActive = activeTab === tab.id;
                         return (
@@ -133,34 +119,49 @@ export default function AccountScreen() {
                                 key={tab.id}
                                 onPress={() => setActiveTab(tab.id as any)}
                                 activeOpacity={0.7}
-                                style={[
-                                    styles.tabItem,
-                                    {
-                                        backgroundColor: isActive ? theme.colors.primary : theme.colors.surface,
-                                        borderColor: isActive ? theme.colors.primary : theme.colors.border,
-                                    }
-                                ]}
+                                style={styles.tabItem}
                             >
-                                <Ionicons
-                                    name={tab.icon as any}
-                                    size={14}
-                                    color={isActive ? theme.colors.textOnActiveTab : theme.colors.tertiary}
-                                />
-                                <Text
-                                    variant="caption"
-                                    weight={isActive ? "bold" : "medium"}
-                                    ml="xs"
-                                    style={{
-                                        color: isActive ? theme.colors.textOnActiveTab : theme.colors.tertiary,
-                                        fontSize: 11 // Slightly smaller to ensure fit
-                                    }}
-                                >
-                                    {tab.label}
-                                </Text>
+                                <Box align="center">
+                                    <Text
+                                        variant="subheading"
+                                        weight={isActive ? "bold" : "medium"}
+                                        style={{
+                                            color: isActive ? theme.colors.textHeading : theme.colors.textBody,
+                                        }}
+                                    >
+                                        {tab.label}
+                                    </Text>
+                                    <Box
+                                        height={3}
+                                        width={isActive ? 40 : 0}
+                                        bg="primary"
+                                        mt="xs"
+                                        style={{
+                                            borderRadius: 2,
+                                            opacity: isActive ? 1 : 0
+                                        }}
+                                    />
+                                </Box>
                             </TouchableOpacity>
                         );
                     })}
                 </Box>
+
+                {/* Net Worth Summary — only shown on Accounts tab to avoid global/local confusion */}
+                {activeTab === 'accounts' && (
+                    <Box p="xl" bg="surface" style={[styles.summaryCard, { borderRadius: theme.radii.card, shadowColor: theme.colors.shadow }]}>
+                        <Text variant="body" color="tertiary" mb="xs" style={{ letterSpacing: 0.5 }}>TOTAL NET WORTH</Text>
+                        <Text variant="display" weight="bold" color="textHeading">
+                            PKR {netWorth.toLocaleString()}
+                        </Text>
+                        <Box row align="center" mt="md">
+                            <Box bg="primary" style={styles.indicator} />
+                            <Text variant="caption" color="textBody" weight="semibold">
+                                {accounts.length} Active Accounts
+                            </Text>
+                        </Box>
+                    </Box>
+                )}
 
                 {/* Loan Tab — renders dedicated LoanOverview */}
                 {activeTab === 'loan' && (
@@ -284,12 +285,8 @@ const styles = StyleSheet.create({
     },
     tabItem: {
         flex: 1,
-        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: 4,
-        paddingVertical: 10,
-        borderRadius: 20,
-        borderWidth: 1,
+        paddingVertical: 12,
     },
 });

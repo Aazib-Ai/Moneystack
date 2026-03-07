@@ -1,16 +1,11 @@
-/**
- * Strategy Toggle
- * 
- * Segmented control for Snowball vs Avalanche with explanation
- * and "This month's plan" output.
- */
-
 import { Box, Text } from '@/components/ui';
 import { generateStrategyPlan } from '@/services/loanCalculations';
 import { LoanWithSummary, StrategyMode, StrategyPlan } from '@/types/loan';
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
+import StrategyHelpSheet from './StrategyHelpSheet';
 
 interface StrategyToggleProps {
     loans: LoanWithSummary[];
@@ -24,156 +19,130 @@ export default function StrategyToggle({ loans, strategyPlan, onStrategyChange }
 
     if (activeLoans.length < 2) return null; // Strategy only useful with 2+ loans
 
+    const [showHelp, setShowHelp] = React.useState(false);
     const plan = generateStrategyPlan(activeLoans, strategyPlan.strategyMode, strategyPlan.extraMonthly);
+    const isSnowball = strategyPlan.strategyMode === 'snowball';
+
+
 
     return (
-        <Box mx="md" mb="md">
-            {/* Toggle */}
-            <Box
-                row
-                style={[
-                    styles.toggleContainer,
-                    {
-                        backgroundColor: theme.colors.surface,
-                        borderRadius: theme.radii.input,
-                        borderColor: theme.colors.border,
-                    },
-                ]}
-            >
-                <TouchableOpacity
-                    onPress={() => onStrategyChange('snowball')}
-                    style={[
-                        styles.toggleBtn,
-                        strategyPlan.strategyMode === 'snowball' && {
-                            backgroundColor: theme.colors.primary,
-                        },
-                    ]}
-                >
-                    <Text style={{ fontSize: 14 }}>⛄</Text>
-                    <Text
-                        variant="caption"
-                        weight="bold"
-                        ml="xs"
+        <Box>
+            <Box row align="center" justify="space-between" mb="md">
+                <Box row align="center" style={{ gap: 8 }}>
+                    <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 0.5 }}>
+                        STRATEGY:
+                    </Text>
+                    <TouchableOpacity
+                        onPress={() => onStrategyChange(isSnowball ? 'avalanche' : 'snowball')}
+                        activeOpacity={0.7}
                         style={{
-                            color: strategyPlan.strategyMode === 'snowball'
-                                ? '#FFFFFF'
-                                : theme.colors.tertiary,
+                            backgroundColor: theme.colors.surface,
+                            paddingHorizontal: 12,
+                            paddingVertical: 6,
+                            borderRadius: 16,
+                            borderWidth: 1,
+                            borderColor: theme.colors.border,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 6,
                         }}
                     >
-                        Snowball
-                    </Text>
+                        <Text variant="caption" weight="bold" color="textHeading">
+                            {isSnowball ? 'Snowball ⛄' : 'Avalanche 🏔️'}
+                        </Text>
+                        <Ionicons name="swap-vertical" size={14} color={theme.colors.tertiary} />
+                    </TouchableOpacity>
+                </Box>
+                <TouchableOpacity onPress={() => setShowHelp(true)} style={{ padding: 4 }}>
+                    <Ionicons name="information-circle-outline" size={20} color={theme.colors.tertiary} />
                 </TouchableOpacity>
-
-                <TouchableOpacity
-                    onPress={() => onStrategyChange('avalanche')}
-                    style={[
-                        styles.toggleBtn,
-                        strategyPlan.strategyMode === 'avalanche' && {
-                            backgroundColor: theme.colors.primary,
-                        },
-                    ]}
-                >
-                    <Text style={{ fontSize: 14 }}>🏔️</Text>
-                    <Text
-                        variant="caption"
-                        weight="bold"
-                        ml="xs"
-                        style={{
-                            color: strategyPlan.strategyMode === 'avalanche'
-                                ? '#FFFFFF'
-                                : theme.colors.tertiary,
-                        }}
-                    >
-                        Avalanche
-                    </Text>
-                </TouchableOpacity>
-            </Box>
-
-            {/* Explanation */}
-            <Box
-                p="md"
-                mt="sm"
-                style={[
-                    styles.explanationBox,
-                    {
-                        backgroundColor: (theme.colors.primary + '20'),
-                        borderRadius: theme.radii.input,
-                    },
-                ]}
-            >
-                <Text variant="caption" style={{ color: theme.colors.primary }}>
-                    {strategyPlan.strategyMode === 'snowball'
-                        ? '⛄ Snowball: Pay smallest balance first for faster wins.'
-                        : '🏔️ Avalanche: Pay highest interest rate first to save the most money.'}
-                </Text>
             </Box>
 
             {/* This Month's Plan */}
             {plan.targetLoan && (
-                <Box mt="md">
-                    <Text variant="caption" weight="bold" color="tertiary" mb="sm">
-                        THIS MONTH&apos;S PLAN
-                    </Text>
-                    {plan.monthlyPlan.map((item) => (
+                <Box>
+                    <Box mt="md" mb="md">
+                        <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 0.5 }}>
+                            THIS MONTH'S PLAN
+                        </Text>
+                    </Box>
+
+                    <Box style={{ gap: 16 }}>
+                        {plan.monthlyPlan.map((item, index) => (
+                            <Box
+                                key={item.loanId}
+                                row
+                                align="center"
+                                justify="space-between"
+                            >
+                                <Box row align="center" flex={1}>
+                                    <Box
+                                        style={{
+                                            width: 4,
+                                            height: 32,
+                                            backgroundColor: item.isTarget ? theme.colors.primary : theme.colors.border,
+                                            borderRadius: 2,
+                                            marginRight: 12,
+                                        }}
+                                    />
+                                    <Box flex={1} pr="sm">
+                                        <Text
+                                            variant="body"
+                                            weight={item.isTarget ? 'bold' : 'medium'}
+                                            color={item.isTarget ? 'textHeading' : 'textBody'}
+                                            numberOfLines={1}
+                                        >
+                                            {item.loanName}
+                                        </Text>
+                                        <Text
+                                            variant="caption"
+                                            color={item.isTarget ? 'textHeading' : 'tertiary'}
+                                            weight={item.isTarget ? 'bold' : 'medium'}
+                                            mt={2}
+                                            style={{ letterSpacing: 0.5 }}
+                                        >
+                                            {item.isTarget ? 'STRATEGY FOCUS' : 'MINIMUM DUE'}
+                                        </Text>
+                                    </Box>
+                                </Box>
+                                <Box style={{ minWidth: 100, alignItems: 'flex-end' }}>
+                                    <Text
+                                        variant="body"
+                                        weight={item.isTarget ? 'bold' : 'medium'}
+                                        color={item.isTarget ? 'textHeading' : 'textBody'}
+                                    >
+                                        PKR {Math.round(item.payment).toLocaleString()}
+                                    </Text>
+                                </Box>
+                            </Box>
+                        ))}
+
+                        {/* Strategy Tip Footer */}
                         <Box
-                            key={item.loanId}
                             row
-                            align="center"
-                            justify="space-between"
-                            py="sm"
+                            align="flex-start"
+                            mt="xs"
+                            pt="md"
                             style={{
-                                borderBottomWidth: 1,
-                                borderBottomColor: theme.colors.border,
+                                borderTopWidth: 1,
+                                borderTopColor: theme.colors.border,
                             }}
                         >
-                            <Box row align="center" flex={1}>
-                                {item.isTarget && (
-                                    <Text style={{ fontSize: 12, marginRight: 4 }}>🎯</Text>
-                                )}
-                                <Text
-                                    variant="body"
-                                    weight={item.isTarget ? 'bold' : 'medium'}
-                                    color="textHeading"
-                                >
-                                    {item.loanName}
-                                </Text>
-                            </Box>
-                            <Text
-                                variant="body"
-                                weight="semibold"
-                                style={{
-                                    color: item.isTarget
-                                        ? theme.colors.primary
-                                        : theme.colors.textHeading,
-                                }}
-                            >
-                                PKR {Math.round(item.payment).toLocaleString()}
+                            <Text variant="caption" color="textHeading" style={{ lineHeight: 18 }}>
+                                <Text variant="caption" weight="bold" color="textHeading">Tip: </Text>
+                                {plan.reason}
                             </Text>
                         </Box>
-                    ))}
-                    <Text variant="caption" color="tertiary" mt="sm">
-                        {plan.reason}
-                    </Text>
+                    </Box>
                 </Box>
             )}
+
+            <StrategyHelpSheet
+                visible={showHelp}
+                onClose={() => setShowHelp(false)}
+            />
         </Box>
     );
 }
 
-const styles = StyleSheet.create({
-    toggleContainer: {
-        borderWidth: 1,
-        padding: 4,
-    },
-    toggleBtn: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 10,
-        borderRadius: 10,
-    },
-    explanationBox: {
-        // Styled inline
-    },
-});
+const styles = StyleSheet.create({});

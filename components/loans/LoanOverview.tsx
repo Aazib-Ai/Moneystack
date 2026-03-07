@@ -12,18 +12,21 @@ import { useLoans } from '@/hooks/useLoans';
 import { LoanWithSummary, StrategyMode } from '@/types/loan';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
+import { calculateRemainingTerm } from '@/services/loanCalculations';
 import AddLoanSheet from './AddLoanSheet';
+import { DebtSparkline } from './DebtSparkline';
 import EmptyLoanState from './EmptyLoanState';
 import LoanCard from './LoanCard';
 import LoanDetailSheet from './LoanDetailSheet';
-import PayoffChart from './PayoffChart';
 import StrategyToggle from './StrategyToggle';
 
 export default function LoanOverview() {
     const { theme } = useUnistyles();
+    const { width: screenWidth } = useWindowDimensions();
+    const sparklineWidth = screenWidth - (theme.spacing.md * 2) - (theme.spacing.lg * 2);
     const {
         loans,
         strategyPlan,
@@ -38,6 +41,7 @@ export default function LoanOverview() {
 
     const [showAddSheet, setShowAddSheet] = useState(false);
     const [selectedLoan, setSelectedLoan] = useState<LoanWithSummary | null>(null);
+    const [projectionMonths, setProjectionMonths] = useState<number>(6);
 
     const handleLoanPress = useCallback((loan: LoanWithSummary) => {
         setSelectedLoan(loan);
@@ -52,6 +56,24 @@ export default function LoanOverview() {
         ? getOrderedLoans(strategyPlan.strategyMode)
         : loans;
     const targetLoanId = orderedLoans.length > 0 ? orderedLoans[0].id : null;
+
+    // Compute estimated freedom date — the latest payoff date across all active loans
+    const estimatedFreedomDate = React.useMemo(() => {
+        const activeLoans = loans.filter(l => l.remainingBalance > 0);
+        if (activeLoans.length === 0) return null;
+
+        let maxMonths = 0;
+        for (const loan of activeLoans) {
+            const rem = calculateRemainingTerm(loan.remainingBalance, loan.interestRate, loan.emi);
+            if (isFinite(rem) && rem > maxMonths) maxMonths = rem;
+        }
+
+        if (maxMonths === 0) return null;
+
+        const date = new Date();
+        date.setMonth(date.getMonth() + maxMonths);
+        return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    }, [loans]);
 
     if (isLoading) {
         return (
@@ -74,79 +96,183 @@ export default function LoanOverview() {
         );
     }
 
+    // Compute total lifetime interest across all active loans
+    const totalLifetimeInterest = React.useMemo(() => {
+        return loans
+            .filter(l => l.remainingBalance > 0)
+            .reduce((sum, l) => sum + l.totalInterest, 0);
+    }, [loans]);
+
+    // Generate realistic debt projection trend
+    const { trendData, projectedEndDebt } = React.useMemo(() => {
+        let currentDebt = portfolioSummary.totalDebt;
+        if (currentDebt === 0) return { trendData: [0, 0], projectedEndDebt: 0 };
+
+        const data = [currentDebt];
+        let currentInterest = portfolioSummary.interestThisMonth;
+
+        for (let i = 0; i < projectionMonths; i++) {
+            const principalPaid = Math.max(0, portfolioSummary.totalMonthlyEMI - currentInterest);
+            currentDebt = Math.max(0, currentDebt - principalPaid);
+            data.push(currentDebt);
+            currentInterest = currentInterest * 0.98; // roughly simulate amortizing interest drop
+            if (currentDebt === 0) break;
+        }
+
+        if (data.length === 1) data.push(0);
+
+        return {
+            trendData: data,
+            projectedEndDebt: data[data.length - 1]
+        };
+    }, [portfolioSummary, projectionMonths]);
+
     return (
         <>
             <ScrollView showsVerticalScrollIndicator={false}>
 
-                {/* Global Debt Dashboard Header */}
-                <Box mx="md" mt="md" mb="xl" p="xl" style={[styles.summaryCard, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }]}>
-                    <Box row justify="space-between" align="center" mb="lg">
-                        <Box>
-                            <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 0.5 }}>TOTAL DEBT</Text>
+                {/* ── Debt Dashboard — Modern Light Card ── */}
+                <Box
+                    mx="md"
+                    mt="md"
+                    mb="xl"
+                    p="lg"
+                    bg="surface"
+                    style={[styles.heroCard, { borderColor: theme.colors.border }]}
+                >
+                    {/* Headline row */}
+                    <Box row justify="space-between" align="flex-start" mb="md">
+                        <Box flex={1}>
+                            <Text variant="caption" weight="bold" style={{ letterSpacing: 1.2, textTransform: 'uppercase', color: theme.colors.tertiary }}>
+                                Total Debt
+                            </Text>
                             <Text variant="display" weight="bold" color="textHeading" mt="xs">
                                 PKR {Math.round(portfolioSummary.totalDebt).toLocaleString()}
                             </Text>
+                            <Box row align="center" mt="xs">
+                                <Box bg="primary" style={styles.indicator} />
+                                <Text variant="caption" color="tertiary">
+                                    {portfolioSummary.loansCount} active {portfolioSummary.loansCount === 1 ? 'loan' : 'loans'}
+                                </Text>
+                            </Box>
                         </Box>
                         <TouchableOpacity
                             onPress={() => setShowAddSheet(true)}
                             activeOpacity={0.8}
-                            style={[styles.addBtn, { backgroundColor: (theme.colors.primary + '20') }]}
+                            style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
                         >
-                            <Ionicons name="add" size={24} color={theme.colors.primary} />
+                            <Ionicons name="add" size={24} color={theme.colors.textOnPrimary} />
                         </TouchableOpacity>
                     </Box>
-                    <Box row style={{ gap: 16, borderTopWidth: 1, borderTopColor: theme.colors.border }} mb="md" pt="md">
-                        <Box flex={1}>
+
+                    {/* Projection Sparkline Trend */}
+                    <Box mt="xs" mb="lg">
+                        <Box row justify="space-between" align="center" mb="md">
+                            <Text variant="subheading" weight="bold" color="textHeading">
+                                Payoff Trajectory
+                            </Text>
+
+                            <Box row style={{ backgroundColor: theme.colors.border, borderRadius: 12, padding: 2 }}>
+                                {[6, 12, 24].map((m) => (
+                                    <TouchableOpacity
+                                        key={m}
+                                        onPress={() => setProjectionMonths(m)}
+                                        style={{
+                                            paddingHorizontal: 12,
+                                            paddingVertical: 4,
+                                            borderRadius: 10,
+                                            backgroundColor: projectionMonths === m ? theme.colors.surface : 'transparent'
+                                        }}
+                                    >
+                                        <Text
+                                            variant="caption"
+                                            weight="bold"
+                                            style={{
+                                                fontSize: 10,
+                                                color: projectionMonths === m ? theme.colors.textHeading : theme.colors.tertiary
+                                            }}
+                                        >
+                                            {m >= 12 ? `${m / 12}Y` : `${m}M`}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </Box>
+                        </Box>
+
+                        <Box align="center" mt="sm">
+                            <DebtSparkline
+                                data={trendData}
+                                width={sparklineWidth}
+                                height={90}
+                                color={theme.colors.primary}
+                                strokeWidth={3}
+                            />
+                        </Box>
+
+                        {/* Chart Endpoints (Clean simple labeling) */}
+                        <Box row justify="space-between" mt="sm">
+                            <Box flex={1} />
+
+                            {portfolioSummary.totalDebt > 0 && projectedEndDebt < portfolioSummary.totalDebt ? (
+                                <Box align="flex-end">
+                                    <Text variant="body" weight="bold" color="textHeading">
+                                        PKR {Math.round(projectedEndDebt).toLocaleString()}
+                                    </Text>
+                                    <Text variant="caption" color="tertiary" style={{ marginTop: 2 }}>
+                                        Est. balance after {projectionMonths >= 12 ? `${projectionMonths / 12} year${projectionMonths > 12 ? 's' : ''}` : `${projectionMonths} months`}
+                                    </Text>
+                                </Box>
+                            ) : (
+                                <Box align="flex-end">
+                                    <Text variant="caption" color="tertiary">
+                                        Steady balance
+                                    </Text>
+                                </Box>
+                            )}
+                        </Box>
+                    </Box>
+
+                    {/* Key Metrics Grid */}
+                    <Box row style={{ borderTopWidth: 1, borderTopColor: theme.colors.border, paddingTop: 16 }}>
+                        <Box flex={1} align="center">
                             <Text variant="caption" color="tertiary" mb="xs">Monthly EMI</Text>
                             <Text variant="subheading" weight="bold" color="textHeading">
                                 PKR {Math.round(portfolioSummary.totalMonthlyEMI).toLocaleString()}
                             </Text>
                         </Box>
-                        <Box flex={1}>
-                            <Text variant="caption" color="tertiary" mb="xs">Interest/mo</Text>
-                            <Text variant="subheading" weight="bold" style={{ color: theme.colors.expense }}>
+                        <Box style={{ width: 1, height: '100%', backgroundColor: theme.colors.border }} />
+                        <Box flex={1} align="center">
+                            <Text variant="caption" color="tertiary" mb="xs">Interest / Mo</Text>
+                            <Text variant="subheading" weight="bold" color="expense">
                                 PKR {Math.round(portfolioSummary.interestThisMonth).toLocaleString()}
                             </Text>
                         </Box>
-                        <Box flex={0.5} style={{ alignItems: 'flex-end' }}>
-                            <Text variant="caption" color="tertiary" mb="xs">Loans</Text>
-                            <Text variant="subheading" weight="bold" color="textHeading">
-                                {portfolioSummary.loansCount}
-                            </Text>
-                        </Box>
-                    </Box>
-
-                    {/* Global Debt Free Projection - Requires Strategy plan calculation to be truly global, but for visual placeholder we use max remaining term for now */}
-                    <Box
-                        row
-                        align="center"
-                        p="md"
-                        style={{ backgroundColor: theme.colors.income + '15', borderRadius: theme.radii.input }}
-                    >
-                        <Ionicons name="flag" size={18} color={theme.colors.income} style={{ marginRight: 8 }} />
-                        <Box flex={1}>
-                            <Text variant="caption" color="tertiary" mb="2">Estimated Freedom Date</Text>
-                            <Text variant="body" weight="bold" style={{ color: theme.colors.income }}>
-                                Keep it up! 🚀
+                        <Box style={{ width: 1, height: '100%', backgroundColor: theme.colors.border }} />
+                        <Box flex={1} align="center">
+                            <Text variant="caption" color="tertiary" mb="xs">Freedom Date</Text>
+                            <Text variant="subheading" weight="bold" color="income">
+                                {estimatedFreedomDate ?? '—'}
                             </Text>
                         </Box>
                     </Box>
                 </Box>
 
-                {/* Strategy Selection */}
-                {strategyPlan && (
-                    <Box mb="md">
+
+                {/* ── Payoff Strategy & Progress ── */}
+                <Box
+                    mx="md"
+                    mb="xl"
+                    p="lg"
+                    bg="surface"
+                    style={[styles.heroCard, { borderColor: theme.colors.border }]}
+                >
+                    {strategyPlan && (
                         <StrategyToggle
                             loans={loans}
                             strategyPlan={strategyPlan}
                             onStrategyChange={handleStrategyChange}
                         />
-                    </Box>
-                )}
-
-                {/* Progress Chart */}
-                <Box mb="xl">
-                    <PayoffChart loans={loans} />
+                    )}
                 </Box>
 
                 {/* Loan Cards */}
@@ -193,17 +319,24 @@ export default function LoanOverview() {
 }
 
 const styles = StyleSheet.create({
-    summaryCard: {
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.04,
-        shadowRadius: 12,
-        elevation: 2,
+    heroCard: {
+        borderRadius: 12,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: 'transparent', // Will be set in inline style if theme is needed, or just remove shadow
+    },
+    indicator: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        marginRight: 6,
     },
     addBtn: {
-        width: 48,
-        height: 48,
-        borderRadius: 24,
+        width: 44,
+        height: 44,
+        borderRadius: 22,
         alignItems: 'center',
         justifyContent: 'center',
     },
 });
+

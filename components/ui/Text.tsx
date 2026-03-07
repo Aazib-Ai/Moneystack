@@ -17,7 +17,7 @@ type TextVariant = 'display' | 'title' | 'heading' | 'subheading' | 'body' | 'ca
 
 export interface TextProps extends RNTextProps {
     variant?: TextVariant;
-    color?: 'textHeading' | 'textBody' | 'inverseText' | 'primary' | 'secondary' | 'tertiary' | 'error' | 'activeTab' | 'textOnActiveTab' | 'expense' | 'income' | 'success' | 'surface';
+    color?: 'textHeading' | 'textBody' | 'inverseText' | 'primary' | 'secondary' | 'tertiary' | 'error' | 'activeTab' | 'textOnActiveTab' | 'textOnPrimary' | 'expense' | 'income' | 'success' | 'surface' | 'loanAccent' | 'assetAccent' | 'goalAccent';
     weight?: 'regular' | 'medium' | 'semibold' | 'bold';
     center?: boolean;
     mt?: number | string;
@@ -98,7 +98,7 @@ const getFontFamily = (weight: 'regular' | 'medium' | 'semibold' | 'bold'): stri
 const styles = StyleSheet.create({
     display: {
         fontSize: 36,
-        lineHeight: 43,
+        lineHeight: 48,
     },
     title: {
         fontSize: 28,

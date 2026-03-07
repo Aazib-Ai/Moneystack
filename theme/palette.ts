@@ -11,6 +11,7 @@ export const palette = {
     // Neo-Grotesk Brand Colors
     lime: '#C9F158',      // Neon Lime (signature accent)
     limeAcid: '#C0E835',  // Active state for Budget Rule
+    textOnPrimary: '#1A1A1A', // Dark text for contrast on Lime primary backgrounds
 
     // Neutrals
     grey100: '#F2F3F5',   // Pale Grey (app background)

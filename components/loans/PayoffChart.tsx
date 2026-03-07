@@ -28,7 +28,7 @@ export default function PayoffChart({ loans }: PayoffChartProps) {
     const maxBalance = Math.max(...activeLoans.map(l => l.remainingBalance));
 
     return (
-        <Box mx="md" mb="md" p="lg" bg="surface" style={{ borderRadius: theme.radii.card }}>
+        <Box>
             <Text variant="caption" weight="bold" color="tertiary" mb="md">
                 REMAINING BALANCE
             </Text>
