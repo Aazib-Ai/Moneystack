@@ -243,14 +243,14 @@ export default function LoanOverview() {
                         <Box style={{ width: 1, height: '100%', backgroundColor: theme.colors.border }} />
                         <Box flex={1} align="center">
                             <Text variant="caption" color="tertiary" mb="xs">Interest / Mo</Text>
-                            <Text variant="subheading" weight="bold" color="expense">
+                            <Text variant="subheading" weight="bold" color="textHeading">
                                 PKR {Math.round(portfolioSummary.interestThisMonth).toLocaleString()}
                             </Text>
                         </Box>
                         <Box style={{ width: 1, height: '100%', backgroundColor: theme.colors.border }} />
                         <Box flex={1} align="center">
                             <Text variant="caption" color="tertiary" mb="xs">Freedom Date</Text>
-                            <Text variant="subheading" weight="bold" color="income">
+                            <Text variant="subheading" weight="bold" color="textHeading">
                                 {estimatedFreedomDate ?? '—'}
                             </Text>
                         </Box>
@@ -279,7 +279,7 @@ export default function LoanOverview() {
                 <Box mb="md">
                     <Box row justify="space-between" align="center" mx="lg" mb="sm">
                         <Text variant="subheading" weight="bold" color="textHeading">
-                            Your Accounts
+                            Your Debt
                         </Text>
                         <Text variant="caption" color="tertiary">
                             {loans.length} active

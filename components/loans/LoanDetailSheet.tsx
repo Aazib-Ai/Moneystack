@@ -6,6 +6,7 @@
  */
 
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { generateSchedule } from '@/services/loanCalculations';
 import { LoanPayment, LoanWithSummary, LogPaymentInput } from '@/types/loan';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +18,7 @@ import {
     StyleSheet,
     TouchableOpacity,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 import AmortizationTable from './AmortizationTable';
 import PaymentLogSheet from './PaymentLogSheet';
@@ -40,6 +42,7 @@ export default function LoanDetailSheet({
     getPayments,
 }: LoanDetailSheetProps) {
     const { theme } = useUnistyles();
+    const insets = useSafeAreaInsets();
     const [payments, setPayments] = useState<LoanPayment[]>([]);
     const [showPaymentSheet, setShowPaymentSheet] = useState(false);
 
@@ -63,6 +66,14 @@ export default function LoanDetailSheet({
             year: 'numeric',
         });
 
+    const formatDueDay = (day: number) => {
+        const j = day % 10, k = day % 100;
+        if (j === 1 && k !== 11) return day + "st";
+        if (j === 2 && k !== 12) return day + "nd";
+        if (j === 3 && k !== 13) return day + "rd";
+        return day + "th";
+    };
+
     const handleDelete = () => {
         Alert.alert(
             'Delete Loan',
@@ -81,6 +92,12 @@ export default function LoanDetailSheet({
         );
     };
 
+    const getThemeColor = (colorKey: string): string => {
+        return (theme.colors as any)[colorKey] || theme.colors.loanAccent || theme.colors.primary;
+    };
+
+    const iconColor = theme.colors.primary; // Always use primary lime
+
     return (
         <Modal
             visible={visible}
@@ -88,251 +105,247 @@ export default function LoanDetailSheet({
             presentationStyle="pageSheet"
             onRequestClose={onClose}
         >
-            <ScrollView style={{ flex: 1, backgroundColor: theme.colors.background }} showsVerticalScrollIndicator={false}>
-                {/* Header */}
+            <Box style={{ flex: 1, backgroundColor: theme.colors.background }}>
+                {/* Fixed Header */}
                 <Box
                     row
                     justify="space-between"
                     align="center"
-                    p="md"
-                    style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}
+                    px="md"
+                    pb="md"
+                    style={{ paddingTop: Math.max(insets.top, 16), borderBottomWidth: 1, borderBottomColor: theme.colors.border }}
                 >
-                    <TouchableOpacity onPress={onClose} style={{ padding: 4 }}>
+                    <TouchableOpacity onPress={onClose} style={{ padding: 4, flexDirection: 'row', alignItems: 'center' }}>
+                        <Ionicons name="close" size={24} color={theme.colors.tertiary} style={{ marginRight: 4 }} />
                         <Text variant="body" color="tertiary">Close</Text>
                     </TouchableOpacity>
                     <Text variant="subheading" weight="bold" color="textHeading" style={{ flex: 1, textAlign: 'center' }}>
                         {loan.name}
                     </Text>
-                    <TouchableOpacity onPress={handleDelete} style={{ padding: 4 }}>
+                    <TouchableOpacity onPress={handleDelete} style={{ padding: 4, flexDirection: 'row', alignItems: 'center' }}>
                         <Ionicons name="trash-outline" size={20} color={theme.colors.expense} />
                     </TouchableOpacity>
                 </Box>
 
-                {/* Hero Card */}
-                <Box
-                    p="xl"
-                    mx="md"
-                    mt="lg"
-                    mb="lg"
-                    style={[
-                        styles.heroCard,
-                        {
+                <ScrollView contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 40) }} showsVerticalScrollIndicator={false}>
+
+                    {/* Unified Comprehensive Loan Card */}
+                    <Box
+                        mx="md"
+                        mb="xl"
+                        style={{
                             backgroundColor: theme.colors.surface,
                             borderRadius: theme.radii.card,
                             borderWidth: 1,
                             borderColor: theme.colors.border,
-                        },
-                    ]}
-                >
-                    <Box row align="center" mb="lg">
-                        <Box
-                            center
-                            style={{
-                                width: 56,
-                                height: 56,
-                                borderRadius: 16,
-                                backgroundColor: (theme.colors.primary + '20'),
-                                marginRight: 16,
-                            }}
-                        >
-                            <Text style={{ fontSize: 28 }}>{loan.icon}</Text>
-                        </Box>
-                        <Box flex={1}>
-                            <Text variant="caption" color="tertiary" mb="2">Remaining Balance</Text>
-                            <Text variant="display" weight="bold" style={{ color: theme.colors.primary }}>
-                                {formatCurrency(loan.remainingBalance)}
-                            </Text>
-                            <Text variant="caption" color="tertiary" mt="xs">
-                                of {formatCurrency(loan.principal)} total principal
-                            </Text>
-                        </Box>
-                    </Box>
-
-                    {/* Progress indicator */}
-                    <Box mb="sm">
-                        <Box row justify="space-between" align="center" mb="xs">
-                            <Text variant="caption" weight="bold" color="textHeading">
-                                {loan.progressPercent.toFixed(1)}% Paid Off
-                            </Text>
-                            {loan.payoffDate && (
-                                <Text variant="caption" color="tertiary">
-                                    Target: {formatDate(loan.payoffDate)}
-                                </Text>
-                            )}
-                        </Box>
-                        <Box style={[styles.progressTrack, { backgroundColor: theme.colors.border }]}>
-                            <Box
-                                style={[
-                                    styles.progressFill,
-                                    {
-                                        backgroundColor: theme.colors.primary,
-                                        width: `${Math.min(100, loan.progressPercent)}%`,
-                                    },
-                                ]}
-                            />
-                        </Box>
-                    </Box>
-                </Box>
-
-                {/* Key Stats Grid */}
-                <Box row mx="md" mb="md" style={{ gap: 12 }}>
-                    <Box flex={1} p="md" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
-                        <Text variant="caption" color="tertiary" mb="xs">APR</Text>
-                        <Text variant="subheading" weight="bold" color="textHeading">
-                            {loan.interestRate}%
-                        </Text>
-                    </Box>
-                    <Box flex={1} p="md" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
-                        <Text variant="caption" color="tertiary" mb="xs">Monthly EMI</Text>
-                        <Text variant="subheading" weight="bold" color="textHeading">
-                            {formatCurrency(loan.emi)}
-                        </Text>
-                    </Box>
-                </Box>
-                <Box row mx="md" mb="xl" style={{ gap: 12 }}>
-                    <Box flex={1} p="md" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
-                        <Text variant="caption" color="tertiary" mb="xs">Total Interest</Text>
-                        <Text variant="body" weight="bold" style={{ color: theme.colors.expense }}>
-                            {formatCurrency(loan.totalInterest || 0)}
-                        </Text>
-                    </Box>
-                    <Box flex={1} p="md" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
-                        <Text variant="caption" color="tertiary" mb="xs">Payments</Text>
-                        <Text variant="body" weight="bold" color="textHeading">
-                            {loan.paymentsCount || 0} made
-                        </Text>
-                    </Box>
-                </Box>
-
-                {/* Log Payment CTA */}
-                <Box mx="md" mb="xl">
-                    <TouchableOpacity
-                        onPress={() => setShowPaymentSheet(true)}
-                        activeOpacity={0.8}
-                        style={[styles.logPaymentBtn, { backgroundColor: theme.colors.primary }]}
+                            overflow: 'hidden'
+                        }}
                     >
-                        <Ionicons name="add" size={24} color="#FFFFFF" />
-                        <Text variant="body" weight="bold" style={{ color: '#FFFFFF', marginLeft: 8 }}>
-                            Log Payment
-                        </Text>
-                    </TouchableOpacity>
-                </Box>
-
-                {/* What If Simulator - Promoted up to be more visible */}
-                <WhatIfSimulator loan={loan} />
-
-                {/* Payment History */}
-                {payments.length > 0 && (
-                    <Box mx="md" mb="xl">
-                        <Text variant="subheading" weight="bold" color="textHeading" mb="md">
-                            Recent Payments
-                        </Text>
-                        <Box bg="surface" style={{ borderRadius: theme.radii.card, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.border }}>
-                            {payments.slice(0, 5).map((p, index) => (
+                        {/* Top Header: Lender and Type */}
+                        <Box p="lg" row justify="space-between" align="center" style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
+                            <Box row align="center" flex={1}>
                                 <Box
-                                    key={p.id}
-                                    row
-                                    align="center"
-                                    justify="space-between"
-                                    p="md"
+                                    center
                                     style={{
-                                        borderBottomWidth: index === Math.min(payments.length, 5) - 1 ? 0 : 1,
-                                        borderBottomColor: theme.colors.border
+                                        width: 48,
+                                        height: 48,
+                                        borderRadius: 16,
+                                        backgroundColor: theme.colors.surface,
+                                        borderWidth: 1,
+                                        borderColor: theme.colors.border,
+                                        marginRight: 12,
                                     }}
                                 >
-                                    <Box row align="center">
-                                        <Box
-                                            center
-                                            style={{
-                                                width: 36,
-                                                height: 36,
-                                                borderRadius: 18,
-                                                backgroundColor: p.isExtra ? theme.colors.income + '20' : theme.colors.background,
-                                                marginRight: 12
-                                            }}
-                                        >
-                                            <Ionicons name={p.isExtra ? "star" : "checkmark"} size={16} color={p.isExtra ? theme.colors.income : theme.colors.tertiary} />
-                                        </Box>
-                                        <Box>
-                                            <Text variant="body" weight="bold" color="textHeading">
-                                                {formatCurrency(p.amount)}
-                                            </Text>
-                                            <Text variant="caption" color="tertiary">
-                                                {formatDate(p.date)} {p.isExtra && '· Extra'}
-                                            </Text>
-                                        </Box>
-                                    </Box>
-                                    <Box style={styles.rightAlign}>
-                                        <Text variant="caption" style={{ color: theme.colors.income }}>
-                                            P: {formatCurrency(p.principalPortion || 0)}
-                                        </Text>
-                                        <Text variant="caption" style={{ color: theme.colors.expense }}>
-                                            I: {formatCurrency(p.interestPortion || 0)}
-                                        </Text>
-                                    </Box>
+                                    {loan.icon ? (
+                                        <FluentEmoji emoji={loan.icon} size={24} />
+                                    ) : (
+                                        <Text style={{ fontSize: 24 }}>💰</Text>
+                                    )}
                                 </Box>
-                            ))}
+                                <Box flex={1} mr="sm">
+                                    <Text variant="body" weight="bold" color="textHeading" numberOfLines={1}>
+                                        {loan.lender || 'Personal Loan'}
+                                    </Text>
+                                    <Text variant="caption" color="tertiary" style={{ textTransform: 'capitalize' }}>
+                                        {(loan.loanType || 'personal').replace('_', ' ')}
+                                    </Text>
+                                </Box>
+                            </Box>
+                            <Box align="flex-end" pl="sm">
+                                <Text variant="caption" color="tertiary">Due on</Text>
+                                <Text variant="body" weight="bold" color="textHeading">{formatDueDay(loan.dueDay || 1)}</Text>
+                            </Box>
+                        </Box>
+
+                        {/* Balance & Progress */}
+                        <Box p="lg" style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
+                            <Box row justify="space-between" align="flex-end" mb="sm">
+                                <Box>
+                                    <Text variant="caption" color="tertiary" mb="2">Remaining Balance</Text>
+                                    <Text variant="heading" weight="bold" color="textHeading">
+                                        {formatCurrency(loan.remainingBalance)}
+                                    </Text>
+                                </Box>
+                            </Box>
+
+                            {/* Progress indicator */}
+                            <Box mt="sm">
+                                <Box row justify="space-between" align="center" mb="xs">
+                                    <Text variant="caption" weight="bold" style={{ color: iconColor }}>
+                                        {loan.progressPercent.toFixed(1)}% Paid
+                                    </Text>
+                                    <Text variant="caption" color="tertiary">
+                                        of {formatCurrency(loan.principal)}
+                                    </Text>
+                                </Box>
+                                <Box style={[styles.progressTrack, { backgroundColor: theme.colors.background }]}>
+                                    <Box
+                                        style={[
+                                            styles.progressFill,
+                                            {
+                                                backgroundColor: iconColor,
+                                                width: `${Math.min(100, loan.progressPercent)}%`,
+                                            },
+                                        ]}
+                                    />
+                                </Box>
+                                {loan.payoffDate && (
+                                    <Text variant="caption" color="tertiary" mt="xs" style={{ textAlign: 'right' }}>
+                                        Target payoff: {formatDate(loan.payoffDate)}
+                                    </Text>
+                                )}
+                            </Box>
+                        </Box>
+
+                        {/* Comprehensive Details Grid */}
+                        <Box p="lg" style={{ backgroundColor: theme.colors.surface }}>
+                            <Box row style={{ flexWrap: 'wrap', marginHorizontal: -8, marginVertical: -8 }}>
+                                <Box p="sm" style={{ width: '50%' }}>
+                                    <Text variant="caption" color="tertiary" mb="2">Monthly EMI</Text>
+                                    <Text variant="body" weight="bold" color="textHeading">{formatCurrency(loan.emi)}</Text>
+                                </Box>
+                                <Box p="sm" style={{ width: '50%' }}>
+                                    <Text variant="caption" color="tertiary" mb="2">Interest Rate</Text>
+                                    <Text variant="body" weight="bold" color="textHeading">{loan.interestRate}% APR</Text>
+                                </Box>
+                                <Box p="sm" style={{ width: '50%' }}>
+                                    <Text variant="caption" color="tertiary" mb="2">Total Interest</Text>
+                                    <Text variant="body" weight="bold" style={{ color: theme.colors.expense }}>{formatCurrency(loan.totalInterest || 0)}</Text>
+                                </Box>
+                                <Box p="sm" style={{ width: '50%' }}>
+                                    <Text variant="caption" color="tertiary" mb="2">Payments Made</Text>
+                                    <Text variant="body" weight="bold" color="textHeading">{loan.paymentsCount || 0}</Text>
+                                </Box>
+                                <Box p="sm" style={{ width: '50%' }}>
+                                    <Text variant="caption" color="tertiary" mb="2">Start Date</Text>
+                                    <Text variant="body" weight="bold" color="textHeading">{formatDate(loan.startDate)}</Text>
+                                </Box>
+                                <Box p="sm" style={{ width: '50%' }}>
+                                    <Text variant="caption" color="tertiary" mb="2">Original Term</Text>
+                                    <Text variant="body" weight="bold" color="textHeading">{loan.termMonths ? `${loan.termMonths} months` : 'Calculated'}</Text>
+                                </Box>
+                            </Box>
                         </Box>
                     </Box>
-                )}
 
-                {/* Additional Details */}
-                <Box mx="md" mb="xl">
-                    <Text variant="subheading" weight="bold" color="textHeading" mb="md">
-                        Loan Details
-                    </Text>
-                    <Box p="md" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
-                        {[
-                            { label: 'Type', value: (loan.loanType || 'personal').replace('_', ' ') },
-                            { label: 'Lender', value: loan.lender || '—' },
-                            { label: 'Start Date', value: formatDate(loan.startDate) },
-                            { label: 'Original Term', value: loan.termMonths ? `${loan.termMonths} months` : 'Calculated' },
-                            { label: 'Due Day', value: `${loan.dueDay || 1}st of each month` },
-                        ].map(({ label, value }, idx, arr) => (
-                            <Box
-                                key={label}
-                                row
-                                justify="space-between"
-                                py="sm"
-                                style={{
-                                    borderBottomWidth: idx === arr.length - 1 ? 0 : StyleSheet.hairlineWidth,
-                                    borderBottomColor: theme.colors.border
-                                }}
-                            >
-                                <Text variant="body" color="tertiary">{label}</Text>
-                                <Text variant="body" weight="semibold" color="textHeading" style={{ textTransform: 'capitalize' }}>
-                                    {value}
-                                </Text>
-                            </Box>
-                        ))}
+                    {/* Log Payment CTA */}
+                    <Box mx="md" mb="xl">
+                        <TouchableOpacity
+                            onPress={() => setShowPaymentSheet(true)}
+                            activeOpacity={0.8}
+                            style={[styles.logPaymentBtn, { backgroundColor: theme.colors.textHeading, shadowColor: theme.colors.shadow }]}
+                        >
+                            <Ionicons name="add" size={24} color={theme.colors.surface} />
+                            <Text variant="body" weight="bold" style={{ color: theme.colors.surface, marginLeft: 8 }}>
+                                Log Payment
+                            </Text>
+                        </TouchableOpacity>
                     </Box>
-                </Box>
 
-                {/* Amortization Table */}
-                <Box mb="xl" mx="md">
-                    <Text variant="subheading" weight="bold" color="textHeading" mb="md">
-                        Amortization Schedule
-                    </Text>
-                </Box>
-                <AmortizationTable schedule={schedule} />
+                    {/* What If Simulator - Promoted up to be more visible */}
+                    <WhatIfSimulator loan={loan} payments={payments} />
 
-                <Box height={60} />
-            </ScrollView>
+                    {/* Payment History */}
+                    {payments.length > 0 && (
+                        <Box mx="md" mb="xl">
+                            <Text variant="subheading" weight="bold" color="textHeading" mb="md">
+                                Recent Payments
+                            </Text>
+                            <Box bg="surface" style={{ borderRadius: theme.radii.card, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.border }}>
+                                {payments.slice(0, 5).map((p, index) => (
+                                    <Box
+                                        key={p.id}
+                                        row
+                                        align="center"
+                                        justify="space-between"
+                                        p="md"
+                                        style={{
+                                            borderBottomWidth: index === Math.min(payments.length, 5) - 1 ? 0 : 1,
+                                            borderBottomColor: theme.colors.border
+                                        }}
+                                    >
+                                        <Box row align="center">
+                                            <Box
+                                                center
+                                                style={{
+                                                    width: 36,
+                                                    height: 36,
+                                                    borderRadius: 18,
+                                                    backgroundColor: p.isExtra ? theme.colors.income + '20' : theme.colors.background,
+                                                    marginRight: 12
+                                                }}
+                                            >
+                                                <Ionicons name={p.isExtra ? "star" : "checkmark"} size={16} color={p.isExtra ? theme.colors.income : theme.colors.tertiary} />
+                                            </Box>
+                                            <Box>
+                                                <Text variant="body" weight="bold" color="textHeading">
+                                                    {formatCurrency(p.amount)}
+                                                </Text>
+                                                <Text variant="caption" color="tertiary">
+                                                    {formatDate(p.date)} {p.isExtra && '· Extra'}
+                                                </Text>
+                                            </Box>
+                                        </Box>
+                                        <Box style={styles.rightAlign}>
+                                            <Text variant="caption" style={{ color: theme.colors.income }}>
+                                                P: {formatCurrency(p.principalPortion || 0)}
+                                            </Text>
+                                            <Text variant="caption" style={{ color: theme.colors.expense }}>
+                                                I: {formatCurrency(p.interestPortion || 0)}
+                                            </Text>
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        </Box>
+                    )}
 
-            {/* Payment Log Sub-Sheet */}
-            {showPaymentSheet && (
-                <PaymentLogSheet
-                    visible={showPaymentSheet}
-                    loan={loan}
-                    onClose={() => setShowPaymentSheet(false)}
-                    onSave={async (input) => {
-                        await onLogPayment(input);
-                        const updated = await getPayments(loan.id);
-                        setPayments(updated);
-                        setShowPaymentSheet(false);
-                    }}
-                />
-            )}
+
+
+                    {/* Amortization Table */}
+                    <Box mb="xl" mx="md">
+                        <Text variant="subheading" weight="bold" color="textHeading" mb="md">
+                            Amortization Schedule
+                        </Text>
+                    </Box>
+                    <AmortizationTable schedule={schedule} loan={loan} />
+                </ScrollView>
+
+                {/* Payment Log Sub-Sheet */}
+                {showPaymentSheet && (
+                    <PaymentLogSheet
+                        visible={showPaymentSheet}
+                        loan={loan}
+                        onClose={() => setShowPaymentSheet(false)}
+                        onSave={async (input) => {
+                            await onLogPayment(input);
+                            const updated = await getPayments(loan.id);
+                            setPayments(updated);
+                            setShowPaymentSheet(false);
+                        }}
+                    />
+                )}
+            </Box>
         </Modal>
     );
 }

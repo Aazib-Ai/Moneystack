@@ -113,7 +113,7 @@ describe("Loan Calculations – core engine coverage", () => {
     it("calculateExtraPaymentImpact reduces payoff time and interest with extras", () => {
         const loan = makeLoan({ id: "loan-3", principal: 500000, interestRate: 12, termMonths: 60 });
 
-        const result = calculateExtraPaymentImpact(loan, 2000, 0, 50000);
+        const result = calculateExtraPaymentImpact(loan, [], 2000, 0, 50000);
 
         expect(result.interestSaved).toBeGreaterThan(0);
         expect(result.timeSavedMonths).toBeGreaterThan(0);

@@ -60,19 +60,20 @@ class LoanService {
             interestMethod: 'amortizing',
             notes: input.notes,
             icon: input.icon || '💰',
+            color: input.color || 'loanAccent',
             createdAt: now,
             updatedAt: now,
             syncStatus: 'pending',
         };
 
         db.executeSync(
-            `INSERT INTO loans (id, name, principal, interest_rate, term_months, start_date, emi, loan_type, lender, due_day, payment_frequency, interest_method, notes, icon, created_at, updated_at, sync_status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO loans (id, name, principal, interest_rate, term_months, start_date, emi, loan_type, lender, due_day, payment_frequency, interest_method, notes, icon, color, created_at, updated_at, sync_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 loan.id, loan.name, loan.principal, loan.interestRate, loan.termMonths,
                 loan.startDate, loan.emi, loan.loanType, loan.lender || null,
                 loan.dueDay || 1, loan.paymentFrequency, loan.interestMethod,
-                loan.notes || null, loan.icon, loan.createdAt, loan.updatedAt, loan.syncStatus,
+                loan.notes || null, loan.icon, loan.color, loan.createdAt, loan.updatedAt, loan.syncStatus,
             ]
         );
 
@@ -149,6 +150,7 @@ class LoanService {
         if (input.lender !== undefined) { updates.push('lender = ?'); values.push(input.lender); }
         if (input.dueDay !== undefined) { updates.push('due_day = ?'); values.push(input.dueDay); }
         if (input.icon !== undefined) { updates.push('icon = ?'); values.push(input.icon); }
+        if (input.color !== undefined) { updates.push('color = ?'); values.push(input.color); }
         if (input.notes !== undefined) { updates.push('notes = ?'); values.push(input.notes); }
 
         // Always update EMI and timestamps
@@ -398,14 +400,15 @@ class LoanService {
                 const loanType = remote.loanType ?? 'personal';
                 const dueDay = remote.dueDay ?? 1;
                 const icon = remote.icon ?? '💰';
+                const color = remote.color ?? 'loanAccent';
 
                 if (!local) {
                     db.executeSync(
                         `INSERT INTO loans (
                             id, convex_id, name, principal, interest_rate, term_months,
                             start_date, emi, loan_type, lender, due_day, payment_frequency, interest_method,
-                            notes, icon, created_at, updated_at, deleted_at, sync_status, last_synced_at
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            notes, icon, color, created_at, updated_at, deleted_at, sync_status, last_synced_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                         [
                             remote.id,
                             remote.convexId,
@@ -422,6 +425,7 @@ class LoanService {
                             'amortizing',
                             remote.notes || null,
                             icon,
+                            color,
                             remote.createdAt,
                             remote.updatedAt,
                             remote.deletedAt || null,
@@ -434,7 +438,7 @@ class LoanService {
                         `UPDATE loans SET
                             convex_id = ?, name = ?, principal = ?, interest_rate = ?, term_months = ?,
                             start_date = ?, emi = ?, loan_type = ?, lender = ?, due_day = ?,
-                            notes = ?, icon = ?, updated_at = ?, deleted_at = ?, sync_status = 'synced',
+                            notes = ?, icon = ?, color = ?, updated_at = ?, deleted_at = ?, sync_status = 'synced',
                             last_synced_at = ?
                          WHERE id = ?`,
                         [
@@ -450,6 +454,7 @@ class LoanService {
                             dueDay,
                             remote.notes || null,
                             icon,
+                            color,
                             remote.updatedAt,
                             remote.deletedAt || null,
                             now,
@@ -598,6 +603,7 @@ class LoanService {
             interestMethod: row.interest_method || 'amortizing',
             notes: row.notes || undefined,
             icon: row.icon || '💰',
+            color: row.color || 'loanAccent',
             createdAt: row.created_at,
             updatedAt: row.updated_at,
             syncStatus: row.sync_status || 'pending',

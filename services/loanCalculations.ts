@@ -72,7 +72,8 @@ export const calculateRemainingTerm = (
  */
 export function generateSchedule(
     loan: Loan,
-    payments: LoanPayment[] = []
+    payments: LoanPayment[] = [],
+    simulation?: { extraMonthly?: number; extraYearly?: number; oneTimeExtra?: number; }
 ): AmortizationRow[] {
     const schedule: AmortizationRow[] = [];
     const monthlyRate = loan.interestRate / 100 / 12;
@@ -83,7 +84,11 @@ export function generateSchedule(
         .filter(p => !p.deletedAt)
         .sort((a, b) => a.date - b.date);
 
-    for (let month = 1; month <= loan.termMonths && balance > 0.01; month++) {
+    let oneTimeApplied = false;
+    // Use a large upper limit just in case
+    const maxMonths = loan.termMonths ? loan.termMonths * 3 : 1200;
+
+    for (let month = 1; month <= maxMonths && balance > 0.01; month++) {
         const paymentDate = new Date(startDate);
         paymentDate.setMonth(paymentDate.getMonth() + month);
 
@@ -98,9 +103,21 @@ export function generateSchedule(
         const hasActualPayment = actualPaymentTotal > 0;
 
         let payment = hasActualPayment ? actualPaymentTotal : loan.emi;
-        let principalPaid = payment - interestAccrued;
         let isPaid = hasActualPayment;
         let isExtra = paymentsThisMonth.some(p => p.isExtra);
+
+        if (!hasActualPayment && simulation) {
+            payment += simulation.extraMonthly || 0;
+            if (simulation.extraYearly && (month % 12 === 0)) {
+                payment += simulation.extraYearly;
+            }
+            if (simulation.oneTimeExtra && !oneTimeApplied) {
+                payment += simulation.oneTimeExtra;
+                oneTimeApplied = true;
+            }
+        }
+
+        let principalPaid = payment - interestAccrued;
 
         // Handle final payment (don't overpay)
         if (principalPaid > balance) {
@@ -133,15 +150,13 @@ export function generateSchedule(
  */
 export function calculateExtraPaymentImpact(
     loan: Loan,
+    payments: LoanPayment[] = [],
     extraMonthly: number = 0,
     extraYearly: number = 0,
-    oneTimeExtra: number = 0,
-    oneTimeDate?: number
+    oneTimeExtra: number = 0
 ): WhatIfResult {
-    const monthlyRate = loan.interestRate / 100 / 12;
-
-    // Original schedule (no extras)
-    const originalSchedule = generateSchedule(loan);
+    // Original schedule (includes past payments, no future extras)
+    const originalSchedule = generateSchedule(loan, payments);
     const originalPayoffDate = originalSchedule.length > 0
         ? originalSchedule[originalSchedule.length - 1].date
         : loan.startDate;
@@ -150,49 +165,20 @@ export function calculateExtraPaymentImpact(
     );
 
     // New schedule with extras
-    let balance = loan.principal;
-    let newTotalInterest = 0;
-    let newMonths = 0;
-    const startDate = new Date(loan.startDate);
-    let oneTimeApplied = false;
-
-    for (let month = 1; month <= loan.termMonths * 2 && balance > 0.01; month++) {
-        const paymentDate = new Date(startDate);
-        paymentDate.setMonth(paymentDate.getMonth() + month);
-
-        const interest = balance * monthlyRate;
-        newTotalInterest += interest;
-
-        let totalPayment = loan.emi + extraMonthly;
-
-        // Apply yearly extra (e.g., on month 12, 24, etc.)
-        if (extraYearly > 0 && month % 12 === 0) {
-            totalPayment += extraYearly;
-        }
-
-        // Apply one-time extra
-        if (!oneTimeApplied && oneTimeExtra > 0) {
-            if (!oneTimeDate || paymentDate.getTime() >= oneTimeDate) {
-                totalPayment += oneTimeExtra;
-                oneTimeApplied = true;
-            }
-        }
-
-        const principal = totalPayment - interest;
-        balance = Math.max(0, balance - principal);
-        newMonths = month;
-
-        if (balance <= 0.01) break;
-    }
-
-    const newPayoffDate = new Date(startDate);
-    newPayoffDate.setMonth(newPayoffDate.getMonth() + newMonths);
+    const newSchedule = generateSchedule(loan, payments, { extraMonthly, extraYearly, oneTimeExtra });
+    const newPayoffDate = newSchedule.length > 0
+        ? newSchedule[newSchedule.length - 1].date
+        : loan.startDate;
+    const newTotalInterest = newSchedule.reduce(
+        (sum, row) => sum + row.interestPortion, 0
+    );
 
     return {
         originalPayoffDate,
-        newPayoffDate: newPayoffDate.getTime(),
+        newPayoffDate,
+        originalRemainingMonths: originalSchedule.length,
         interestSaved: Math.round((originalTotalInterest - newTotalInterest) * 100) / 100,
-        timeSavedMonths: originalSchedule.length - newMonths,
+        timeSavedMonths: originalSchedule.length - newSchedule.length,
         newTotalInterest: Math.round(newTotalInterest * 100) / 100,
         originalTotalInterest: Math.round(originalTotalInterest * 100) / 100,
     };

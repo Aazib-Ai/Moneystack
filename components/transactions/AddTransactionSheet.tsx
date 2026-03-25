@@ -13,8 +13,10 @@ import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { NumericKeypad } from '@/components/ui/NumericKeypad';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
+import { useLoans } from '@/hooks/useLoans';
 import { AccountWithBalance } from '@/types/account';
 import { Category } from '@/types/category';
+import { LoanWithSummary } from '@/types/loan';
 import { CreateTransactionInput, TransactionType } from '@/types/transaction';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -47,6 +49,7 @@ import { AccountPickerSheet } from './AccountPickerSheet';
 import { CategoryPickerSheet } from './CategoryPickerSheet';
 import { CreateEditAccountSheet } from './CreateEditAccountSheet';
 import { DatePickerSheet } from './DatePickerSheet';
+import { LoanPickerSheet } from './LoanPickerSheet';
 
 const LAST_USED_ACCOUNT_KEY = 'last_used_account_id';
 
@@ -62,6 +65,9 @@ interface AddTransactionSheetProps {
     onSubmit: (transaction: CreateTransactionInput) => Promise<void>;
 }
 
+// Entry type — extends TransactionType with 'loan'
+type EntryType = TransactionType | 'loan';
+
 export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
     visible,
     onClose,
@@ -71,19 +77,22 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
     const insets = useSafeAreaInsets();
     const { accounts, createAccount, refresh: refreshAccounts } = useAccounts();
     const { categories, createCategory, updateCategory, deleteCategory } = useCategories();
+    const { loans, logPayment } = useLoans();
 
     // Form State
-    const [type, setType] = useState<TransactionType>('expense');
+    const [type, setType] = useState<EntryType>('expense');
     const [amountExpression, setAmountExpression] = useState('');
     const [note, setNote] = useState('');
     const [selectedAccount, setSelectedAccount] = useState<AccountWithBalance | null>(null);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+    const [selectedLoan, setSelectedLoan] = useState<LoanWithSummary | null>(null);
     const [date, setDate] = useState(new Date());
 
     // UI State
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [accountPickerVisible, setAccountPickerVisible] = useState(false);
     const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
+    const [loanPickerVisible, setLoanPickerVisible] = useState(false);
     const [isSheetVisible, setIsSheetVisible] = useState(false);
     const [isNoteModalVisible, setIsNoteModalVisible] = useState(false);
     const [showDatePicker, setShowDatePicker] = useState(false);
@@ -128,14 +137,17 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
         }
     }, [accounts, selectedAccount]);
 
-    // Smart shortcuts: first 10 categories of current type
+    // Smart shortcuts:
+    // - For expense/income: first 10 categories of current type
+    // - For loan: all loans
     const shortcuts = useMemo(() => {
+        if (type === 'loan') return loans.slice(0, 10) as any[];
         return categories.filter(c => c.type === type).slice(0, 10);
-    }, [categories, type]);
+    }, [categories, loans, type]);
 
-    // Animate segment indicator
+    // Animate segment indicator (3 tabs: 0=expense, 1=income, 2=loan)
     useEffect(() => {
-        const idx = type === 'expense' ? 0 : 1;
+        const idx = type === 'expense' ? 0 : type === 'income' ? 1 : 2;
         segmentIndicatorX.value = withSpring(idx, SPRING_CONFIG);
     }, [type]);
 
@@ -185,6 +197,38 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
             return;
         }
 
+        // === LOAN PAYMENT FLOW ===
+        if (type === 'loan') {
+            if (!selectedLoan) {
+                await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                Alert.alert('Select a Loan', 'Please select which loan you are paying.');
+                return;
+            }
+            setIsSubmitting(true);
+            try {
+                await logPayment({
+                    loanId: selectedLoan.id,
+                    amount: finalAmount,
+                    date: date.getTime(),
+                    note: note.trim() || undefined,
+                });
+                await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                setAmountExpression('');
+                setNote('');
+                setType('expense');
+                setSelectedLoan(null);
+                setDate(new Date());
+                handleClose();
+            } catch (error) {
+                console.error('Failed to log loan payment:', error);
+                await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            } finally {
+                setIsSubmitting(false);
+            }
+            return;
+        }
+
+        // === INCOME / EXPENSE FLOW ===
         if (!selectedAccount) {
             setAccountPickerVisible(true);
             return;
@@ -199,7 +243,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
         setIsSubmitting(true);
         try {
             await onSubmit({
-                type,
+                type: type as TransactionType,
                 amount: finalAmount,
                 note: note.trim() || undefined,
                 accountId: selectedAccount.id,
@@ -268,9 +312,10 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
         }
     };
 
-    // Segment pill animation: pill width is (200 - 8) / 2 = 96
+    // Segment pill animation: pill width is (280 - 8) / 3 = ~90.67px
+    const PILL_W = (280 - 8) / 3;
     const segmentIndicatorStyle = useAnimatedStyle(() => ({
-        transform: [{ translateX: segmentIndicatorX.value * 96 }],
+        transform: [{ translateX: segmentIndicatorX.value * PILL_W }],
     }));
 
     const showModal = visible || isSheetVisible;
@@ -398,20 +443,21 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                     <Ionicons name="close" size={20} color={theme.colors.textBody} />
                                 </TouchableOpacity>
 
-                                {/* Center: Expense / Income toggle */}
+                                {/* Center: Expense / Income / Loan toggle */}
                                 <View style={[styles.segmentContainer, { backgroundColor: theme.colors.background }]}>
                                     <Animated.View
                                         style={[
                                             styles.segmentPill,
                                             segmentIndicatorStyle,
                                             {
-                                                backgroundColor: type === 'expense'
-                                                    ? theme.colors.expense
-                                                    : theme.colors.income,
+                                                backgroundColor:
+                                                    type === 'expense' ? theme.colors.expense
+                                                        : type === 'income' ? theme.colors.income
+                                                            : theme.colors.loanAccent,
                                             },
                                         ]}
                                     />
-                                    <Pressable style={styles.segmentTab} onPress={() => setType('expense')}>
+                                    <Pressable style={styles.segmentTab} onPress={() => { setType('expense'); setSelectedLoan(null); }}>
                                         <Text
                                             variant="caption"
                                             weight="bold"
@@ -420,13 +466,22 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                             Expense
                                         </Text>
                                     </Pressable>
-                                    <Pressable style={styles.segmentTab} onPress={() => setType('income')}>
+                                    <Pressable style={styles.segmentTab} onPress={() => { setType('income'); setSelectedLoan(null); }}>
                                         <Text
                                             variant="caption"
                                             weight="bold"
                                             style={{ color: type === 'income' ? theme.colors.surface : theme.colors.tertiary }}
                                         >
                                             Income
+                                        </Text>
+                                    </Pressable>
+                                    <Pressable style={styles.segmentTab} onPress={() => { setType('loan'); setSelectedCategory(null); }}>
+                                        <Text
+                                            variant="caption"
+                                            weight="bold"
+                                            style={{ color: type === 'loan' ? theme.colors.surface : theme.colors.tertiary }}
+                                        >
+                                            Loan
                                         </Text>
                                     </Pressable>
                                 </View>
@@ -449,44 +504,52 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                 </TouchableOpacity>
                             </View>
 
-                            {/* ═══ Hero: Category Icon + Amount ═══ */}
+                            {/* ═══ Hero: Category/Loan Icon + Amount ═══ */}
                             <Box mt="lg" mb="xl">
                                 <Box row align="center" justify="center" gap="md">
-                                    {/* Category icon (tap to pick) */}
+                                    {/* Icon (tap to pick category or loan) */}
                                     <TouchableOpacity
-                                        onPress={() => setCategoryPickerVisible(true)}
+                                        onPress={() => type === 'loan' ? setLoanPickerVisible(true) : setCategoryPickerVisible(true)}
                                         activeOpacity={0.7}
                                         style={[
                                             styles.heroCategoryIcon,
                                             {
-                                                backgroundColor: selectedCategory
-                                                    ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary) + '15'
-                                                    : theme.colors.background,
-                                                borderColor: selectedCategory
-                                                    ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary) + '40'
-                                                    : theme.colors.border,
+                                                backgroundColor: type === 'loan'
+                                                    ? selectedLoan
+                                                        ? ((theme.colors as any)[selectedLoan.color] || theme.colors.loanAccent) + '15'
+                                                        : theme.colors.background
+                                                    : selectedCategory
+                                                        ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary) + '15'
+                                                        : theme.colors.background,
+                                                borderColor: type === 'loan'
+                                                    ? selectedLoan
+                                                        ? ((theme.colors as any)[selectedLoan.color] || theme.colors.loanAccent) + '40'
+                                                        : theme.colors.border
+                                                    : selectedCategory
+                                                        ? (theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary) + '40'
+                                                        : theme.colors.border,
                                                 borderWidth: 1.5,
                                             },
                                         ]}
                                     >
                                         <Box center>
-                                            {selectedCategory ? (
-                                                <FluentEmoji emoji={selectedCategory.icon} size={32} />
-                                            ) : (
-                                                <FluentEmoji
-                                                    emoji={type === 'expense' ? '💸' : '💰'}
-                                                    size={32}
-                                                />
-                                            )}
+                                            {type === 'loan'
+                                                ? <FluentEmoji emoji={selectedLoan?.icon || '💳'} size={32} />
+                                                : selectedCategory
+                                                    ? <FluentEmoji emoji={selectedCategory.icon} size={32} />
+                                                    : <FluentEmoji emoji={type === 'expense' ? '💸' : '💰'} size={32} />
+                                            }
                                         </Box>
 
                                         {/* Clickable Cue Indicator */}
                                         <View style={[
                                             styles.selectionIndicator,
                                             {
-                                                backgroundColor: selectedCategory
-                                                    ? theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary
-                                                    : theme.colors.primary,
+                                                backgroundColor: type === 'loan'
+                                                    ? selectedLoan ? (theme.colors as any)[selectedLoan.color] || theme.colors.loanAccent : theme.colors.loanAccent
+                                                    : selectedCategory
+                                                        ? theme.colors[selectedCategory.color as keyof typeof theme.colors] || theme.colors.primary
+                                                        : theme.colors.primary,
                                                 borderColor: theme.colors.surface,
                                             }
                                         ]}>
@@ -516,56 +579,111 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                                     showsHorizontalScrollIndicator={false}
                                     contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}
                                 >
-                                    {shortcuts.map(cat => (
-                                        <TouchableOpacity
-                                            key={cat.id}
-                                            onPress={() => {
-                                                Haptics.selectionAsync();
-                                                setSelectedCategory(cat);
-                                            }}
-                                            style={[
-                                                styles.shortcutPill,
-                                                {
-                                                    backgroundColor: selectedCategory?.id === cat.id
-                                                        ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.primary) + '20'
-                                                        : theme.colors.background,
-                                                    borderColor: selectedCategory?.id === cat.id
-                                                        ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.primary)
-                                                        : theme.colors.border,
-                                                },
-                                            ]}
-                                        >
-                                            <Box style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-                                                <FluentEmoji emoji={cat.icon} size={18} />
-                                            </Box>
-                                            <Text
-                                                variant="caption"
-                                                weight="bold"
-                                                style={{
-                                                    color: selectedCategory?.id === cat.id
-                                                        ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.textHeading)
-                                                        : theme.colors.textBody,
-                                                }}
-                                                ml="xs"
+                                    {type === 'loan' ? (
+                                        // Loan shortcuts
+                                        <>
+                                            {(shortcuts as LoanWithSummary[]).map(loan => {
+                                                const loanColor = (theme.colors as any)[loan.color] || theme.colors.loanAccent;
+                                                const isSelected = selectedLoan?.id === loan.id;
+                                                return (
+                                                    <TouchableOpacity
+                                                        key={loan.id}
+                                                        onPress={() => {
+                                                            Haptics.selectionAsync();
+                                                            setSelectedLoan(loan);
+                                                        }}
+                                                        style={[
+                                                            styles.shortcutPill,
+                                                            {
+                                                                backgroundColor: isSelected ? loanColor + '20' : theme.colors.background,
+                                                                borderColor: isSelected ? loanColor : theme.colors.border,
+                                                            },
+                                                        ]}
+                                                    >
+                                                        <Box style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+                                                            <FluentEmoji emoji={loan.icon} size={18} />
+                                                        </Box>
+                                                        <Text
+                                                            variant="caption"
+                                                            weight="bold"
+                                                            style={{ color: isSelected ? loanColor : theme.colors.textBody }}
+                                                            ml="xs"
+                                                        >
+                                                            {loan.name}
+                                                        </Text>
+                                                    </TouchableOpacity>
+                                                );
+                                            })}
+                                            <TouchableOpacity
+                                                onPress={() => setLoanPickerVisible(true)}
+                                                style={[
+                                                    styles.shortcutPill,
+                                                    {
+                                                        backgroundColor: theme.colors.background,
+                                                        borderColor: theme.colors.border,
+                                                        borderStyle: 'dashed',
+                                                    },
+                                                ]}
                                             >
-                                                {cat.name}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                    <TouchableOpacity
-                                        onPress={() => setCategoryPickerVisible(true)}
-                                        style={[
-                                            styles.shortcutPill,
-                                            {
-                                                backgroundColor: theme.colors.background,
-                                                borderColor: theme.colors.border,
-                                                borderStyle: 'dashed',
-                                            },
-                                        ]}
-                                    >
-                                        <Ionicons name="grid-outline" size={14} color={theme.colors.tertiary} />
-                                        <Text variant="caption" color="tertiary" ml="xs">More</Text>
-                                    </TouchableOpacity>
+                                                <Ionicons name="grid-outline" size={14} color={theme.colors.tertiary} />
+                                                <Text variant="caption" color="tertiary" ml="xs">All</Text>
+                                            </TouchableOpacity>
+                                        </>
+                                    ) : (
+                                        // Category shortcuts
+                                        <>
+                                            {shortcuts.map((cat: any) => (
+                                                <TouchableOpacity
+                                                    key={cat.id}
+                                                    onPress={() => {
+                                                        Haptics.selectionAsync();
+                                                        setSelectedCategory(cat);
+                                                    }}
+                                                    style={[
+                                                        styles.shortcutPill,
+                                                        {
+                                                            backgroundColor: selectedCategory?.id === cat.id
+                                                                ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.primary) + '20'
+                                                                : theme.colors.background,
+                                                            borderColor: selectedCategory?.id === cat.id
+                                                                ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.primary)
+                                                                : theme.colors.border,
+                                                        },
+                                                    ]}
+                                                >
+                                                    <Box style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+                                                        <FluentEmoji emoji={cat.icon} size={18} />
+                                                    </Box>
+                                                    <Text
+                                                        variant="caption"
+                                                        weight="bold"
+                                                        style={{
+                                                            color: selectedCategory?.id === cat.id
+                                                                ? (theme.colors[cat.color as keyof typeof theme.colors] || theme.colors.textHeading)
+                                                                : theme.colors.textBody,
+                                                        }}
+                                                        ml="xs"
+                                                    >
+                                                        {cat.name}
+                                                    </Text>
+                                                </TouchableOpacity>
+                                            ))}
+                                            <TouchableOpacity
+                                                onPress={() => setCategoryPickerVisible(true)}
+                                                style={[
+                                                    styles.shortcutPill,
+                                                    {
+                                                        backgroundColor: theme.colors.background,
+                                                        borderColor: theme.colors.border,
+                                                        borderStyle: 'dashed',
+                                                    },
+                                                ]}
+                                            >
+                                                <Ionicons name="grid-outline" size={14} color={theme.colors.tertiary} />
+                                                <Text variant="caption" color="tertiary" ml="xs">More</Text>
+                                            </TouchableOpacity>
+                                        </>
+                                    )}
                                 </ScrollView>
                             </Box>
 
@@ -623,8 +741,8 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                     )}
                 </View>
 
-                {/* Local Backdrop for Sub-sheets (dims the main transaction sheet content only) */}
-                {(accountPickerVisible || categoryPickerVisible || showDatePicker || isNoteModalVisible) && (
+                {/* Local Backdrop for Sub-sheets */}
+                {(accountPickerVisible || categoryPickerVisible || loanPickerVisible || showDatePicker || isNoteModalVisible) && (
                     <Animated.View
                         entering={FadeIn.duration(200)}
                         exiting={FadeOut.duration(200)}
@@ -640,6 +758,7 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                             onPress={() => {
                                 setAccountPickerVisible(false);
                                 setCategoryPickerVisible(false);
+                                setLoanPickerVisible(false);
                             }}
                         />
                     </Animated.View>
@@ -697,6 +816,16 @@ export const AddTransactionSheet: React.FC<AddTransactionSheetProps> = ({
                     noModal
                 />
 
+                {/* Loan Picker Sheet */}
+                <LoanPickerSheet
+                    visible={loanPickerVisible}
+                    onClose={() => setLoanPickerVisible(false)}
+                    loans={loans}
+                    selectedLoanId={selectedLoan?.id}
+                    onSelect={setSelectedLoan}
+                    noModal
+                />
+
             </View>
         </Modal>
     );
@@ -735,7 +864,7 @@ const styles = StyleSheet.create({
     segmentContainer: {
         flexDirection: 'row',
         height: 44,
-        width: 200,
+        width: 280,
         borderRadius: 22,
         padding: 4,
         position: 'relative',
@@ -745,7 +874,7 @@ const styles = StyleSheet.create({
         top: 4,
         left: 4,
         bottom: 4,
-        width: 96,
+        width: (280 - 8) / 3,
         borderRadius: 20,
     },
     segmentTab: {

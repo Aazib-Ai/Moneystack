@@ -57,8 +57,8 @@ export const DebtSparkline: React.FC<DebtSparklineProps> = ({
             <Svg width={width} height={height}>
                 <Defs>
                     <LinearGradient id="gradient" x1="0" y1="0" x2="0" y2="1">
-                        <Stop offset="0%" stopColor={color} stopOpacity="0.25" />
-                        <Stop offset="100%" stopColor={color} stopOpacity="0.0" />
+                        <Stop offset="0%" stopColor={color} stopOpacity="0.5" />
+                        <Stop offset="100%" stopColor={color} stopOpacity="0.05" />
                     </LinearGradient>
                 </Defs>
 

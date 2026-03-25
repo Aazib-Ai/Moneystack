@@ -44,6 +44,7 @@ export interface Loan {
     interestMethod: InterestMethod;      // How interest is calculated
     notes?: string;                      // User notes
     icon: string;                        // Emoji icon (e.g., "💰")
+    color: string;                       // Palette key for icon background (e.g., "loanAccent")
 
     // Timestamps
     createdAt: number;
@@ -130,6 +131,7 @@ export interface StrategyPlan {
 export interface WhatIfResult {
     originalPayoffDate: number;          // Without extra payments
     newPayoffDate: number;               // With extra payments
+    originalRemainingMonths: number;     // Remaining months without extra payments
     interestSaved: number;               // Dollars saved
     timeSavedMonths: number;             // Months saved
     newTotalInterest: number;            // Total interest with extras
@@ -162,6 +164,7 @@ export interface CreateLoanInput {
     lender?: string;
     dueDay?: number;
     icon?: string;
+    color?: string;                      // Palette key for icon background
     notes?: string;
     // "I already know my payment" mode
     knownEMI?: number;
@@ -179,6 +182,7 @@ export interface UpdateLoanInput {
     lender?: string;
     dueDay?: number;
     icon?: string;
+    color?: string;
     notes?: string;
 }
 

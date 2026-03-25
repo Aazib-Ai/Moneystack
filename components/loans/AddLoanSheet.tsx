@@ -3,9 +3,13 @@
  * 
  * Frictionless bottom sheet for adding a new loan.
  * Supports "Existing Loan" (Remaining Balance, EMI) and "New Loan" (Principal, Term)
+ * Now with per-loan icon + color customization (just like categories).
  */
 
+import { ColorPicker } from '@/components/categories/ColorPicker';
+import { IconPicker } from '@/components/categories/IconPicker';
 import { Box, Text } from '@/components/ui';
+import { FluentEmoji } from '@/components/ui/FluentEmoji';
 import { calculateEMI, calculateRemainingTerm } from '@/services/loanCalculations';
 import { CreateLoanInput, LoanType } from '@/types/loan';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,14 +32,14 @@ interface AddLoanSheetProps {
     onSave: (input: CreateLoanInput) => Promise<any>;
 }
 
-const LOAN_TYPES: { id: LoanType; label: string; icon: string }[] = [
-    { id: 'personal', label: 'Personal', icon: '👤' },
-    { id: 'mortgage', label: 'Mortgage', icon: '🏠' },
-    { id: 'auto', label: 'Auto', icon: '🚗' },
-    { id: 'student', label: 'Student', icon: '🎓' },
-    { id: 'credit_card', label: 'Credit Card', icon: '💳' },
-    { id: 'bnpl', label: 'BNPL', icon: '🛒' },
-    { id: 'other', label: 'Other', icon: '📋' },
+const LOAN_TYPES: { id: LoanType; label: string }[] = [
+    { id: 'personal', label: 'Personal' },
+    { id: 'mortgage', label: 'Mortgage' },
+    { id: 'auto', label: 'Auto' },
+    { id: 'student', label: 'Student' },
+    { id: 'credit_card', label: 'Credit Card' },
+    { id: 'bnpl', label: 'BNPL' },
+    { id: 'other', label: 'Other' },
 ];
 
 type LoanEntryMode = 'existing' | 'new';
@@ -52,6 +56,10 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
     const [loanType, setLoanType] = useState<LoanType>('personal');
     const [name, setName] = useState('');
 
+    // Per-loan icon + color (like categories)
+    const [icon, setIcon] = useState('💰');
+    const [color, setColor] = useState('loanAccent');
+
     // Existing Loan Fields
     const [remainingBalance, setRemainingBalance] = useState('');
     const [monthlyEmi, setMonthlyEmi] = useState('');
@@ -59,7 +67,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
     // New Loan Fields
     const [principal, setPrincipal] = useState('');
     const [termMonths, setTermMonths] = useState('');
-    const [termUnit, setTermUnit] = useState<'months' | 'years'>('years'); // Usually years for new loans
+    const [termUnit, setTermUnit] = useState<'months' | 'years'>('years');
 
     // Other fields
     const [lender, setLender] = useState('');
@@ -92,6 +100,11 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
         return null;
     }, [mode, remainingBalance, interestRate, monthlyEmi]);
 
+    // Resolved color value from theme for preview
+    const getThemeColor = (colorKey: string): string => {
+        return (theme.colors as any)[colorKey] || theme.colors.loanAccent;
+    };
+
     const handleSave = useCallback(async () => {
         let newErrors: Record<string, boolean> = {};
 
@@ -123,20 +136,20 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
 
         setIsSaving(true);
         try {
-            const selectedType = LOAN_TYPES.find(t => t.id === loanType) || LOAN_TYPES[0];
-            const finalName = name.trim() || `${selectedType.label} Loan`;
+            const finalName = name.trim() || `${LOAN_TYPES.find(t => t.id === loanType)?.label ?? 'My'} Loan`;
 
             if (mode === 'existing') {
                 await onSave({
                     principal: parseFloat(remainingBalance),
                     interestRate: interestRate === '' ? 0 : parseFloat(interestRate),
-                    termMonths: 0, // Signals backend to calculate from knownEMI
+                    termMonths: 0,
                     knownEMI: parseFloat(monthlyEmi),
                     name: finalName,
                     loanType,
                     lender: lender || undefined,
                     dueDay: parseInt(dueDay) || 1,
-                    icon: selectedType.icon,
+                    icon,
+                    color,
                 });
             } else {
                 const months = termUnit === 'years' ? parseInt(termMonths) * 12 : parseInt(termMonths);
@@ -148,7 +161,8 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                     loanType,
                     lender: lender || undefined,
                     dueDay: parseInt(dueDay) || 1,
-                    icon: selectedType.icon,
+                    icon,
+                    color,
                 });
             }
 
@@ -162,19 +176,23 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
             setLender('');
             setDueDay('1');
             setMode('existing');
+            setIcon('💰');
+            setColor('loanAccent');
             onClose();
         } catch (error) {
             console.error('Failed to save loan:', error);
         } finally {
             setIsSaving(false);
         }
-    }, [isSaving, mode, remainingBalance, monthlyEmi, interestRate, principal, termMonths, termUnit, name, loanType, lender, dueDay, onSave, onClose]);
+    }, [isSaving, mode, remainingBalance, monthlyEmi, interestRate, principal, termMonths, termUnit, name, loanType, lender, dueDay, icon, color, onSave, onClose]);
 
     const InputHeader = ({ title }: { title: string }) => (
         <Text variant="caption" weight="bold" color="textHeading" mb="xs" style={{ letterSpacing: 0.5 }}>
             {title}
         </Text>
     );
+
+    const iconColor = getThemeColor(color);
 
     return (
         <Modal
@@ -202,24 +220,23 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 100) }]}
                         showsVerticalScrollIndicator={false}
                     >
-
                         {/* Segmented Control */}
                         <Box mx="md" mt="md" mb="lg" row style={[styles.segmentContainer, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
                             <TouchableOpacity
-                                style={[styles.segmentBtn, mode === 'existing' && { backgroundColor: theme.colors.primary }]}
+                                style={[styles.segmentBtn, mode === 'existing' && { backgroundColor: theme.colors.textHeading }]}
                                 onPress={() => setMode('existing')}
                                 activeOpacity={0.8}
                             >
-                                <Text variant="caption" weight="bold" style={{ color: mode === 'existing' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                <Text variant="caption" weight="bold" style={{ color: mode === 'existing' ? theme.colors.surface : theme.colors.tertiary }}>
                                     Existing Loan
                                 </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
-                                style={[styles.segmentBtn, mode === 'new' && { backgroundColor: theme.colors.primary }]}
+                                style={[styles.segmentBtn, mode === 'new' && { backgroundColor: theme.colors.textHeading }]}
                                 onPress={() => setMode('new')}
                                 activeOpacity={0.8}
                             >
-                                <Text variant="caption" weight="bold" style={{ color: mode === 'new' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                <Text variant="caption" weight="bold" style={{ color: mode === 'new' ? theme.colors.surface : theme.colors.tertiary }}>
                                     New Loan
                                 </Text>
                             </TouchableOpacity>
@@ -234,7 +251,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                             </Text>
                         </Box>
 
-                        {/* ALWAYS VISIBLE: Loan Type & Name to encourage personalization */}
+                        {/* LOAN TYPE — simple chips without icons */}
                         <Box mx="md" mb="md">
                             <InputHeader title="LOAN TYPE" />
                             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 32 }}>
@@ -247,21 +264,19 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                                                 styles.typeChip,
                                                 {
                                                     backgroundColor: loanType === type.id
-                                                        ? theme.colors.primary // Use pure primary for active background
+                                                        ? theme.colors.textHeading
                                                         : theme.colors.surface,
                                                     borderColor: loanType === type.id
-                                                        ? theme.colors.primary
+                                                        ? theme.colors.textHeading
                                                         : theme.colors.border,
                                                 },
                                             ]}
                                         >
-                                            <Text style={{ fontSize: 18 }}>{type.icon}</Text>
                                             <Text
                                                 variant="caption"
                                                 weight={loanType === type.id ? 'bold' : 'medium'}
                                                 style={{
-                                                    color: loanType === type.id ? theme.colors.textOnActiveTab : theme.colors.textHeading, // High contrast
-                                                    marginLeft: 6,
+                                                    color: loanType === type.id ? theme.colors.surface : theme.colors.textHeading,
                                                 }}
                                             >
                                                 {type.label}
@@ -278,14 +293,14 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                                 value={name}
                                 onChangeText={setName}
                                 placeholder={`e.g., My ${LOAN_TYPES.find(t => t.id === loanType)?.label} Loan`}
-                                placeholderTextColor={theme.colors.tertiary + '80'} // Lighter placeholder for contrast discrimination
+                                placeholderTextColor={theme.colors.tertiary + '80'}
                                 style={[
                                     styles.inputContainer,
                                     styles.input,
                                     {
-                                        backgroundColor: theme.colors.surface, // Back to surface
+                                        backgroundColor: theme.colors.surface,
                                         borderRadius: theme.radii.input,
-                                        borderColor: theme.colors.tertiary + '40', // Darker border for contrast
+                                        borderColor: theme.colors.tertiary + '40',
                                         color: theme.colors.textHeading,
                                         fontFamily: theme.typography.fontFamily.medium,
                                     }
@@ -313,42 +328,6 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                                     },
                                 ]}
                             />
-                        </Box>
-
-                        {/* Due Day - Constrained input */}
-                        <Box mx="md" mb="lg">
-                            <InputHeader title="PAYMENT DUE DAY" />
-                            <TextInput
-                                value={dueDay}
-                                onChangeText={(text) => {
-                                    const numericValue = text.replace(/[^0-9]/g, '');
-                                    if (numericValue === '') {
-                                        setDueDay('');
-                                    } else {
-                                        const num = parseInt(numericValue, 10);
-                                        if (num >= 1 && num <= 31) {
-                                            setDueDay(numericValue);
-                                        }
-                                    }
-                                }}
-                                keyboardType="number-pad"
-                                placeholder="1"
-                                placeholderTextColor={theme.colors.tertiary + '80'}
-                                style={[
-                                    styles.inputContainer,
-                                    styles.input,
-                                    {
-                                        backgroundColor: theme.colors.surface,
-                                        borderRadius: theme.radii.input,
-                                        borderColor: errors.dueDay ? theme.colors.error : theme.colors.tertiary + '40',
-                                        color: theme.colors.textHeading,
-                                        fontFamily: theme.typography.fontFamily.medium,
-                                    },
-                                ]}
-                            />
-                            <Text variant="caption" color="textHeading" mt="xs">
-                                Usually day 1 to 31 of each month.
-                            </Text>
                         </Box>
 
                         {/* DYNAMIC FIELDS based on Entry Mode */}
@@ -469,17 +448,17 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                                         <Box row style={[styles.toggleGroup, { backgroundColor: theme.colors.surface, borderRadius: theme.radii.input, borderColor: theme.colors.border }]}>
                                             <TouchableOpacity
                                                 onPress={() => setTermUnit('months')}
-                                                style={[styles.toggleBtn, termUnit === 'months' && { backgroundColor: theme.colors.primary }]}
+                                                style={[styles.toggleBtn, termUnit === 'months' && { backgroundColor: theme.colors.textHeading }]}
                                             >
-                                                <Text variant="caption" weight="bold" style={{ color: termUnit === 'months' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                                <Text variant="caption" weight="bold" style={{ color: termUnit === 'months' ? theme.colors.surface : theme.colors.tertiary }}>
                                                     Mos
                                                 </Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity
                                                 onPress={() => setTermUnit('years')}
-                                                style={[styles.toggleBtn, termUnit === 'years' && { backgroundColor: theme.colors.primary }]}
+                                                style={[styles.toggleBtn, termUnit === 'years' && { backgroundColor: theme.colors.textHeading }]}
                                             >
-                                                <Text variant="caption" weight="bold" style={{ color: termUnit === 'years' ? theme.colors.textOnActiveTab : theme.colors.tertiary }}>
+                                                <Text variant="caption" weight="bold" style={{ color: termUnit === 'years' ? theme.colors.surface : theme.colors.tertiary }}>
                                                     Yrs
                                                 </Text>
                                             </TouchableOpacity>
@@ -500,6 +479,83 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                             </>
                         )}
 
+                        {/* Due Day */}
+                        <Box mx="md" mb="lg" mt="md">
+                            <InputHeader title="PAYMENT DUE DAY" />
+                            <TextInput
+                                value={dueDay}
+                                onChangeText={(text) => {
+                                    const numericValue = text.replace(/[^0-9]/g, '');
+                                    if (numericValue === '') {
+                                        setDueDay('');
+                                    } else {
+                                        const num = parseInt(numericValue, 10);
+                                        if (num >= 1 && num <= 31) {
+                                            setDueDay(numericValue);
+                                        }
+                                    }
+                                }}
+                                keyboardType="number-pad"
+                                placeholder="1"
+                                placeholderTextColor={theme.colors.tertiary + '80'}
+                                style={[
+                                    styles.inputContainer,
+                                    styles.input,
+                                    {
+                                        backgroundColor: theme.colors.surface,
+                                        borderRadius: theme.radii.input,
+                                        borderColor: errors.dueDay ? theme.colors.error : theme.colors.tertiary + '40',
+                                        color: theme.colors.textHeading,
+                                        fontFamily: theme.typography.fontFamily.medium,
+                                    },
+                                ]}
+                            />
+                            <Text variant="caption" color="textHeading" mt="xs">
+                                Usually day 1 to 31 of each month.
+                            </Text>
+                        </Box>
+
+                        {/* ── LOAN IDENTITY: Icon + Color Preview ── */}
+                        <Box mx="md" mb="lg" p="md" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
+                            <Text variant="caption" weight="bold" color="tertiary" style={styles.sectionLabel}>CUSTOMIZE APPEARANCE (OPTIONAL)</Text>
+                            {/* Preview */}
+                            <Box row align="center" mb="md" gap="md">
+                                <Box
+                                    center
+                                    style={{
+                                        width: 56,
+                                        height: 56,
+                                        borderRadius: 20,
+                                        backgroundColor: iconColor + '20',
+                                        borderWidth: 1.5,
+                                        borderColor: iconColor + '50',
+                                    }}
+                                >
+                                    <FluentEmoji emoji={icon} size={28} />
+                                </Box>
+                                <Box flex={1}>
+                                    <Text variant="subheading" weight="bold" color="textHeading" numberOfLines={1}>
+                                        {name.trim() || `My ${LOAN_TYPES.find(t => t.id === loanType)?.label ?? ''} Loan`}
+                                    </Text>
+                                    <Text variant="caption" color="tertiary">
+                                        Tap below to customize
+                                    </Text>
+                                </Box>
+                            </Box>
+
+                            {/* Color Picker */}
+                            <Box mb="md">
+                                <Text variant="caption" weight="bold" color="tertiary" style={{ marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Color</Text>
+                                <ColorPicker selectedColor={color} onSelectColor={setColor} />
+                            </Box>
+
+                            {/* Icon Picker */}
+                            <Box>
+                                <Text variant="caption" weight="bold" color="tertiary" style={{ marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>Icon</Text>
+                                <IconPicker selectedIcon={icon} onSelectIcon={setIcon} color={color} />
+                            </Box>
+                        </Box>
+
                         <Box mx="md" mb="md" mt="xl" />
                     </ScrollView>
                 </KeyboardAvoidingView>
@@ -511,7 +567,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                         disabled={isSaving}
                         activeOpacity={0.8}
                         style={[styles.primaryBtn, {
-                            backgroundColor: theme.colors.primary,
+                            backgroundColor: theme.colors.textHeading,
                             opacity: isSaving ? 0.6 : 1,
                             width: '90%',
                             shadowColor: theme.colors.shadow,
@@ -524,7 +580,7 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
                         <Text
                             variant="body"
                             weight="bold"
-                            style={{ color: theme.colors.textOnActiveTab }}
+                            style={{ color: theme.colors.surface }}
                         >
                             {isSaving ? 'Saving...' : 'Save Loan'}
                         </Text>
@@ -538,6 +594,12 @@ export default function AddLoanSheet({ visible, onClose, onSave }: AddLoanSheetP
 const styles = StyleSheet.create({
     scrollContent: {
         paddingBottom: 40,
+    },
+    sectionLabel: {
+        marginBottom: 12,
+        textTransform: 'uppercase',
+        letterSpacing: 1,
+        fontSize: 11,
     },
     segmentContainer: {
         borderWidth: 1,
@@ -554,7 +616,7 @@ const styles = StyleSheet.create({
     inputContainer: {
         borderWidth: 1,
         paddingHorizontal: 16,
-        height: 56, // Taller inputs for premium feel
+        height: 56,
     },
     input: {
         flex: 1,
@@ -568,9 +630,6 @@ const styles = StyleSheet.create({
     },
     prefix: {
         marginRight: 10,
-    },
-    suffix: {
-        marginLeft: 10,
     },
     toggleGroup: {
         flexDirection: 'row',
@@ -591,9 +650,6 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         borderRadius: 24,
         borderWidth: 1,
-    },
-    advancedToggle: {
-        // Styled inline
     },
     primaryBtn: {
         flexDirection: 'row' as const,

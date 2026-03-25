@@ -54,19 +54,9 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                     },
                 ]}
             >
-                {/* Top row: Icon + Name + APR Badge */}
+                {/* Top row: Name + APR Badge */}
                 <Box row align="center" mb="sm">
-                    <Box
-                        center
-                        style={[
-                            styles.iconBox,
-                            { backgroundColor: (theme.colors.primary + '20') },
-                        ]}
-                    >
-                        <Text style={{ fontSize: 22 }}>{loan.icon || '💰'}</Text>
-                    </Box>
-
-                    <Box flex={1} ml="md">
+                    <Box flex={1}>
                         <Box row align="center">
                             <Text variant="subheading" weight="bold" color="textHeading" style={{ flex: 1 }}>
                                 {loan.name}
@@ -77,7 +67,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                                     {
                                         backgroundColor: loan.interestRate >= 15
                                             ? theme.colors.error + '20'
-                                            : (theme.colors.primary + '20'),
+                                            : theme.colors.border,
                                     },
                                 ]}
                             >
@@ -87,7 +77,7 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                                     style={{
                                         color: loan.interestRate >= 15
                                             ? theme.colors.error
-                                            : theme.colors.primary,
+                                            : theme.colors.textHeading,
                                     }}
                                 >
                                     {loan.interestRate}% APR
@@ -151,16 +141,15 @@ export default function LoanCard({ loan, onPress, isTarget }: LoanCardProps) {
                         align="center"
                         style={[
                             styles.targetBadge,
-                            { backgroundColor: theme.colors.loanAccent + '15' },
+                            { backgroundColor: theme.colors.textHeading + '10' },
                         ]}
                     >
-                        <Text style={{ fontSize: 12, marginRight: 4 }}>🎯</Text>
                         <Text
                             variant="caption"
                             weight="bold"
-                            style={{ color: theme.colors.loanAccent }}
+                            style={{ color: theme.colors.textHeading, letterSpacing: 0.5 }}
                         >
-                            Target Loan
+                            STRATEGY FOCUS
                         </Text>
                     </Box>
                 )}

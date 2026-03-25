@@ -166,6 +166,7 @@ class DatabaseService {
     if (currentVersion < 8) this.migrateToV8();
     if (currentVersion < 9) this.migrateToV9();
     if (currentVersion < 10) this.migrateToV10();
+    if (currentVersion < 11) this.migrateToV11();
   }
 
   private migrateToV1(): void {
@@ -611,6 +612,13 @@ class DatabaseService {
 
     this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [10, Date.now()]);
     console.log('Migration V10 completed (added status and sold_price to assets)');
+  }
+
+  private migrateToV11(): void {
+    // Add per-loan color field (like category color)
+    this.db!.executeSync(`ALTER TABLE loans ADD COLUMN color TEXT NOT NULL DEFAULT 'loanAccent'`);
+    this.db!.executeSync('INSERT OR IGNORE INTO migrations (version, applied_at) VALUES (?, ?)', [11, Date.now()]);
+    console.log('Migration V11 completed (added color to loans)');
   }
 
   isReady(): boolean {
