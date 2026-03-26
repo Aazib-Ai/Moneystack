@@ -9,6 +9,7 @@
  * - No hardcoded values allowed
  */
 
+import { validateColorToken, validateSpacingToken } from '@/theme/validation';
 import React from 'react';
 import { View, ViewProps } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
@@ -74,7 +75,14 @@ export const Box: React.FC<BoxProps> = ({
     const computedStyle: any = {};
 
     // Helper to get spacing value
-    const getSpacing = (token?: SpacingToken) => token ? theme.spacing[token] : undefined;
+    const getSpacing = (token?: SpacingToken) => {
+        if (!token) {
+            return undefined;
+        }
+
+        const validatedToken = validateSpacingToken(theme as any, token, 'md');
+        return theme.spacing[validatedToken];
+    };
 
     // Margin
     if (m) computedStyle.margin = getSpacing(m);
@@ -126,7 +134,10 @@ export const Box: React.FC<BoxProps> = ({
     if (height) computedStyle.height = height;
 
     // Background
-    if (bg) computedStyle.backgroundColor = theme.colors[bg];
+    if (bg) {
+        const validatedColor = validateColorToken(theme as any, bg, 'background');
+        computedStyle.backgroundColor = theme.colors[validatedColor];
+    }
 
     return <View style={[computedStyle, style]} {...props} />;
 };

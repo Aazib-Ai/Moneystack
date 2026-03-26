@@ -9,6 +9,7 @@
  * - Use typography variants for consistency
  */
 
+import { validateColorToken } from '@/theme/validation';
 import React from 'react';
 import { Text as RNText, TextProps as RNTextProps, StyleSheet } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
@@ -46,7 +47,8 @@ export const Text: React.FC<TextProps> = ({
     const resolvedWeight = weight ?? getDefaultWeight(variant);
 
     // Get color from theme
-    const resolvedColor = theme.colors[color] || theme.colors.textBody;
+    const colorToken = validateColorToken(theme as any, color, 'textBody');
+    const resolvedColor = theme.colors[colorToken];
 
     return (
         <RNText

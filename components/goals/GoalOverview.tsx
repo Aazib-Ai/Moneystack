@@ -6,7 +6,7 @@
  * Refactored to include Animated Hero Dashboard and elegant Tab Selector.
  */
 
-import { AnimatedCircleProgress, AnimatedTabSelector, Box, Text } from '@/components/ui';
+import { AnimatedCircleProgress, Box, TabSelector, Text } from '@/components/ui';
 import { useGoals } from '@/hooks/useGoals';
 import { GoalWithProgress } from '@/types/goal';
 import { Ionicons } from '@expo/vector-icons';
@@ -180,7 +180,7 @@ export default function GoalOverview() {
 
                 {/* Tab Selector */}
                 <Box mx="md" mb="md">
-                    <AnimatedTabSelector
+                    <TabSelector
                         tabs={[
                             { id: 'all', label: 'All' },
                             { id: 'savings', label: 'Savings' },

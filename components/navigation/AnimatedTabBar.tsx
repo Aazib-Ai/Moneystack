@@ -1,3 +1,4 @@
+import { ANIMATION_CONFIGS } from '@/components/animations/constants';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
@@ -10,12 +11,6 @@ import { useUnistyles } from 'react-native-unistyles';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 80 : 64;
 const ICON_SIZE = 24;
-
-const SPRING_CONFIG = {
-    damping: 15,
-    stiffness: 200,
-    mass: 0.8,
-};
 
 export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     const { theme } = useUnistyles();
@@ -65,7 +60,7 @@ export function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarP
 function TabItem({ isFocused, onPress, iconName, theme }: any) {
     const animatedIconStyle = useAnimatedStyle(() => ({
         transform: [
-            { scale: withSpring(isFocused ? 1.15 : 1, SPRING_CONFIG) },
+            { scale: withSpring(isFocused ? 1.15 : 1, ANIMATION_CONFIGS.press) },
         ],
     }));
 

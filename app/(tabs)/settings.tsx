@@ -1,8 +1,8 @@
-import { Box, Text } from '@/components/ui';
+import { Box, ScreenHeader, Text } from '@/components/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 export default function SettingsScreen() {
@@ -24,13 +24,9 @@ export default function SettingsScreen() {
     ];
 
     return (
-        <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-            {/* Header */}
-            <Box px="lg" py="md" style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
-                <Text variant="title" weight="bold">
-                    Settings
-                </Text>
-            </Box>
+        <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+            {/* Standardized header */}
+            <ScreenHeader title="Settings" />
 
             {/* Settings List */}
             <ScrollView style={styles.scrollView}>
@@ -44,6 +40,7 @@ export default function SettingsScreen() {
                                 {
                                     backgroundColor: theme.colors.surface,
                                     borderRadius: theme.radii.card,
+                                    shadowColor: theme.colors.shadow,
                                     marginBottom: 12,
                                 },
                             ]}
@@ -70,7 +67,7 @@ export default function SettingsScreen() {
                     ))}
                 </Box>
             </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 }
 
@@ -86,7 +83,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: 16,
-        shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
         shadowRadius: 2,

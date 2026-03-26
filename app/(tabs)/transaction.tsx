@@ -73,7 +73,7 @@ export default function TransactionPage() {
                         borderWidth: 1,
                         borderColor: theme.colors.border,
                         // Modern Shadow - Crisper
-                        shadowColor: '#000',
+                        shadowColor: theme.colors.shadow,
                         shadowOffset: { width: 0, height: 1 },
                         shadowOpacity: 0.05,
                         shadowRadius: 3,

@@ -5,7 +5,7 @@ import {
     InfoPanel,
     PeriodSelector
 } from '@/components/expense-breakdown';
-import { Box, Text } from '@/components/ui';
+import { Box, ScreenHeader, Text } from '@/components/ui';
 import { useExpenseBreakdownData } from '@/hooks/useExpenseBreakdownData';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
