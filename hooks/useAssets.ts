@@ -14,6 +14,7 @@ import {
     AssetValuation,
     AssetWithSummary,
     CreateAssetInput,
+    NetWorthDataPoint,
     NetWorthSummary,
     UpdateAssetInput,
 } from '@/types/asset';
@@ -22,6 +23,7 @@ import { useCallback, useEffect, useState } from 'react';
 export function useAssets() {
     const [assets, setAssets] = useState<AssetWithSummary[]>([]);
     const [netWorthSummary, setNetWorthSummary] = useState<NetWorthSummary | null>(null);
+    const [netWorthHistory, setNetWorthHistory] = useState<NetWorthDataPoint[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isDbReady, setIsDbReady] = useState(false);
 
@@ -36,6 +38,9 @@ export function useAssets() {
 
             const summary = await assetService.getNetWorthSummary();
             setNetWorthSummary(summary);
+
+            const history = await assetService.getNetWorthHistory();
+            setNetWorthHistory(history);
         } catch (error) {
             console.error('Failed to load assets:', error);
         } finally {
@@ -158,6 +163,7 @@ export function useAssets() {
         deleteAsset,
         addValuation,
         getValuations,
+        netWorthHistory,
         refresh,
     };
 }

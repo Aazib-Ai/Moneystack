@@ -15,6 +15,7 @@ import {
     AssetWithSummary,
     CreateAssetInput,
     LiquidityLevel,
+    NetWorthDataPoint,
     NetWorthSummary,
     UpdateAssetInput,
 } from '@/types/asset';
@@ -385,6 +386,101 @@ class AssetService {
     }
 
     /**
+     * Get net worth history for trend chart
+     * Aggregates all valuation points into a time-series.
+     * Incorporates fixed liabilities (loans) if available.
+     */
+    async getNetWorthHistory(days: number = 30): Promise<NetWorthDataPoint[]> {
+        const db = database.getDb();
+        const now = Date.now();
+        const startTime = now - (days * 24 * 60 * 60 * 1000);
+
+        // 1. Get total liabilities (fixed for now, or could be historical if loan_payments are tracked)
+        let totalLiabilities = 0;
+        try {
+            const loanResult = db.executeSync(
+                'SELECT SUM(principal) as total FROM loans WHERE deleted_at IS NULL'
+            );
+            totalLiabilities = loanResult.rows?.[0]?.total || 0;
+        } catch { /* Loans table might not exist */ }
+
+        // 2. Get all valuation points after startTime
+        const valResult = db.executeSync(
+            `SELECT v.date, v.value, v.asset_id, a.category
+             FROM asset_valuations v
+             JOIN assets a ON v.asset_id = a.id
+             WHERE v.deleted_at IS NULL AND v.date >= ?
+             ORDER BY v.date ASC`,
+            [startTime]
+        );
+
+        const history: NetWorthDataPoint[] = [];
+        const valuations = valResult.rows || [];
+        
+        // Track the "latest known value" for each asset to compute running total
+        const latestAssetValues = new Map<string, { value: number; category: string }>();
+        const liquidAssetIds = new Set<string>();
+
+        // Pre-fill with current assets to know which are liquid
+        const currentAssets = db.executeSync('SELECT id, category, current_value FROM assets WHERE deleted_at IS NULL');
+        if (currentAssets.rows) {
+            for (const row of currentAssets.rows) {
+                if (row.category === 'liquid') liquidAssetIds.add(row.id);
+                // Initial state for historical calculation (simplified)
+                // We'll update this as we process historical valuations
+            }
+        }
+
+        if (valuations.length === 0) {
+            // No history points, return at least one point representing current state
+            const summary = await this.getNetWorthSummary();
+            return [{
+                date: now,
+                totalAssets: summary.totalAssets,
+                totalLiabilities: summary.totalLiabilities,
+                netWorth: summary.totalNetWorth,
+                liquidNetWorth: summary.liquidNetWorth
+            }];
+        }
+
+        // Process valuations chronologically to build the trend
+        for (const val of valuations) {
+            latestAssetValues.set(val.asset_id, { value: val.value, category: val.category });
+            
+            let totalAssets = 0;
+            let liquidAssets = 0;
+            
+            latestAssetValues.forEach((item, id) => {
+                totalAssets += item.value;
+                if (item.category === 'liquid') liquidAssets += item.value;
+            });
+
+            history.push({
+                date: val.date,
+                totalAssets,
+                totalLiabilities,
+                netWorth: totalAssets - totalLiabilities,
+                liquidNetWorth: liquidAssets - totalLiabilities
+            });
+        }
+
+        // If we only have one point, or the last point is old, add current state
+        const lastPoint = history[history.length - 1];
+        if (now - lastPoint.date > 3600000) { // More than 1 hour old
+            const summary = await this.getNetWorthSummary();
+            history.push({
+                date: now,
+                totalAssets: summary.totalAssets,
+                totalLiabilities: summary.totalLiabilities,
+                netWorth: summary.totalNetWorth,
+                liquidNetWorth: summary.liquidNetWorth
+            });
+        }
+
+        return history;
+    }
+
+    /**
      * Get net worth summary
      */
     async getNetWorthSummary(): Promise<NetWorthSummary> {
@@ -426,8 +522,6 @@ class AssetService {
             const loanResult = db.executeSync(
                 'SELECT SUM(principal) as total FROM loans WHERE deleted_at IS NULL'
             );
-            // This is a simplified view — actual remaining balance is computed differently
-            // For now, use principal as a fallback
             totalLiabilities = loanResult.rows?.[0]?.total || 0;
         } catch {
             // Loans table may not exist or be empty

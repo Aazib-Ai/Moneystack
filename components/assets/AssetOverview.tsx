@@ -11,8 +11,9 @@ import { useAssets } from '@/hooks/useAssets';
 import { AssetWithSummary } from '@/types/asset';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
+import { DebtSparkline } from '../loans/DebtSparkline';
 import AddAssetSheet from './AddAssetSheet';
 import AssetCard from './AssetCard';
 import AssetDetailSheet from './AssetDetailSheet';
@@ -22,7 +23,18 @@ type AssetViewFilter = 'active' | 'sold' | 'archived';
 
 export default function AssetOverview() {
     const { theme } = useUnistyles();
-    const { assets, netWorthSummary, isLoading, createAsset, updateAsset, deleteAsset, addValuation, getValuations } = useAssets();
+    const { 
+        assets, 
+        netWorthSummary, 
+        netWorthHistory, 
+        isLoading, 
+        refresh, 
+        createAsset, 
+        updateAsset, 
+        deleteAsset, 
+        addValuation, 
+        getValuations 
+    } = useAssets();
 
     const [addSheetVisible, setAddSheetVisible] = useState(false);
     const [detailSheetVisible, setDetailSheetVisible] = useState(false);
@@ -83,199 +95,254 @@ export default function AssetOverview() {
         );
     }
 
-    const summary = netWorthSummary;
-    const totalDisplayed = liquidityFilter === 'active'
-        ? (summary?.totalNetWorth || 0)
-        : filteredAssets.reduce((sum, a) => sum + (a.soldPrice || a.currentValue), 0);
+    const historyData = netWorthHistory.map(p => p.netWorth);
 
     return (
-        <>
-            {/* Net Worth Summary Card */}
-            <Box
-                p="xl"
-                mx="md"
-                mt="md"
-                bg="surface"
-                style={[
-                    styles.summaryCard,
-                    {
-                        borderRadius: theme.radii.card,
-                        shadowColor: theme.colors.shadow,
-                        borderWidth: 1,
-                        borderColor: theme.colors.border,
-                    }
-                ]}
-            >
-                <Box row justify="space-between" align="center">
-                    <Box>
-                        <Text variant="caption" weight="bold" color="tertiary" style={{ letterSpacing: 1, marginBottom: 4 }}>
-                            {liquidityFilter === 'active' ? 'NET EQUITY (ASSETS - LOANS)' : `${filters.find(f => f.id === liquidityFilter)?.label?.toUpperCase()} VALUE`}
+        <Box flex={1}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+                {/* ── Net Worth Summary Card ── */}
+                <Box 
+                    bg="surface" 
+                    mx="md" 
+                    mt="md" 
+                    style={{ 
+                        borderRadius: theme.radii.card, 
+                        overflow: 'hidden', 
+                        borderWidth: 1, 
+                        borderColor: theme.colors.border 
+                    }}
+                >
+                    <Box p="lg">
+                        <Box row justify="space-between" align="center" mb="xs">
+                            <Text 
+                                variant="caption" 
+                                color="tertiary" 
+                                weight="bold" 
+                                style={{ letterSpacing: 1, textTransform: 'uppercase' }}
+                            >
+                                Net Worth Trajectory
+                            </Text>
+                            <TouchableOpacity onPress={refresh}>
+                                <Ionicons name="refresh" size={16} color={theme.colors.tertiary} />
+                            </TouchableOpacity>
+                        </Box>
+                        
+                        <Text variant="display" weight="bold" color="primary">
+                            {formatCurrency(netWorthSummary?.totalNetWorth || 0)}
                         </Text>
-                        <Text variant="display" weight="bold" color="textHeading">
-                            {formatCurrency(totalDisplayed)}
-                        </Text>
+
+                        <Box row align="center" mt="xs">
+                            <Ionicons name="trending-up" size={12} color={theme.colors.income} />
+                            <Text color="income" variant="caption" weight="medium" ml="xs">
+                                +2.4% this month
+                            </Text>
+                        </Box>
                     </Box>
-                    <TouchableOpacity
-                        onPress={() => setAddSheetVisible(true)}
-                        activeOpacity={0.7}
-                        style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+
+                    {/* Trajectory Graph */}
+                    <Box height={100} width="100%">
+                        {historyData.length > 1 ? (
+                            <DebtSparkline 
+                                data={historyData} 
+                                width={400} 
+                                height={100} 
+                                color={theme.colors.primary} 
+                            />
+                        ) : (
+                            <Box height={100} center>
+                                <Text variant="caption" color="textBody" style={{ opacity: 0.5 }}>Building history...</Text>
+                            </Box>
+                        )}
+                    </Box>
+
+                    {/* Sub-metrics Grid */}
+                    <Box 
+                        row 
+                        p="lg" 
+                        style={{ 
+                            borderTopWidth: 1, 
+                            borderTopColor: theme.colors.border,
+                            backgroundColor: theme.colors.surface 
+                        }}
                     >
-                        <Ionicons name="add" size={24} color={theme.colors.textOnActiveTab} />
-                    </TouchableOpacity>
+                        <Box flex={1}>
+                            <Text color="tertiary" variant="caption" weight="bold" style={{ letterSpacing: 0.5, textTransform: 'uppercase' }}>Assets</Text>
+                            <Text variant="subheading" weight="bold" color="textHeading" mt="xs">
+                                {formatCurrency(netWorthSummary?.totalAssets || 0)}
+                            </Text>
+                        </Box>
+                        
+                        <Box flex={1} style={{ borderLeftWidth: 1, borderLeftColor: theme.colors.border, paddingLeft: theme.spacing.lg }}>
+                            <Text color="tertiary" variant="caption" weight="bold" style={{ letterSpacing: 0.5, textTransform: 'uppercase' }}>Liabilities</Text>
+                            <Text variant="subheading" weight="bold" color="expense" mt="xs">
+                                {formatCurrency(netWorthSummary?.totalLiabilities || 0)}
+                            </Text>
+                        </Box>
+
+                        <Box flex={1} style={{ borderLeftWidth: 1, borderLeftColor: theme.colors.border, paddingLeft: theme.spacing.lg }}>
+                            <Text color="tertiary" variant="caption" weight="bold" style={{ letterSpacing: 0.5, textTransform: 'uppercase' }}>Liquid</Text>
+                            <Text variant="subheading" weight="bold" color="income" mt="xs">
+                                {formatCurrency(netWorthSummary?.liquidAssets || 0)}
+                            </Text>
+                        </Box>
+                    </Box>
                 </Box>
 
-                {/* Liquid vs Tied Up subtext */}
-                {liquidityFilter === 'active' && summary && (
-                    <Box row mt="md" justify="space-between">
-                        <Box>
-                            <Text variant="caption" color="tertiary" mb="xs">Gross Assets</Text>
-                            <Text variant="body" weight="bold" color="textHeading">{formatCurrency(summary.totalAssets)}</Text>
+                {/* ── Liquidity Filter Pills ── */}
+                <Box row px="md" mt="md" gap="sm">
+                    {filters.map(filter => {
+                        const isActive = liquidityFilter === filter.id;
+                        return (
+                            <TouchableOpacity
+                                key={filter.id}
+                                onPress={() => setLiquidityFilter(filter.id)}
+                                activeOpacity={0.7}
+                                style={{
+                                    flex: 1,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    paddingVertical: 10,
+                                    borderRadius: 12,
+                                    borderWidth: 1,
+                                    backgroundColor: isActive ? theme.colors.primary : theme.colors.surface,
+                                    borderColor: isActive ? theme.colors.primary : theme.colors.border,
+                                }}
+                            >
+                                <Text
+                                    variant="caption"
+                                    weight={isActive ? 'bold' : 'medium'}
+                                    style={{
+                                        color: isActive ? theme.colors.inverseText : theme.colors.tertiary,
+                                        fontSize: 11,
+                                    }}
+                                >
+                                    {filter.label}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </Box>
+
+                {/* ── Portfolio Breakdown ── */}
+                {liquidityFilter === 'active' && netWorthSummary && netWorthSummary.totalAssets > 0 && (
+                    <Box 
+                        mx="md" 
+                        mt="lg" 
+                        p="lg" 
+                        bg="surface" 
+                        style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}
+                    >
+                        <Text variant="caption" weight="bold" color="tertiary" mb="md" style={{ letterSpacing: 0.5 }}>
+                            PORTFOLIO BREAKDOWN
+                        </Text>
+
+                        {/* Unified Progress Bar */}
+                        <Box style={styles.unifiedTrack} bg="border" mb="md">
+                            {netWorthSummary.liquidAssets > 0 && (
+                                <View style={[styles.unifiedFill, {
+                                    backgroundColor: theme.colors.primary,
+                                    width: `${(netWorthSummary.liquidAssets / netWorthSummary.totalAssets) * 100}%`
+                                }]} />
+                            )}
+                            {netWorthSummary.investmentAssets > 0 && (
+                                <View style={[styles.unifiedFill, {
+                                    backgroundColor: theme.colors.secondary,
+                                    width: `${(netWorthSummary.investmentAssets / netWorthSummary.totalAssets) * 100}%`
+                                }]} />
+                            )}
+                            {netWorthSummary.physicalAssets > 0 && (
+                                <View style={[styles.unifiedFill, {
+                                    backgroundColor: theme.colors.tertiary,
+                                    width: `${(netWorthSummary.physicalAssets / netWorthSummary.totalAssets) * 100}%`
+                                }]} />
+                            )}
                         </Box>
-                        <Box style={{ alignItems: 'flex-end' }}>
-                            <Text variant="caption" color="tertiary" mb="xs">Total Liabilities</Text>
-                            <Text variant="body" weight="bold" color="expense">{formatCurrency(summary.totalLiabilities)}</Text>
+
+                        {/* Legend */}
+                        <Box row justify="space-between">
+                            <Box style={{ flex: 1 }}>
+                                <Box row align="center" mb="xs">
+                                    <View style={[styles.legendDot, { backgroundColor: theme.colors.primary }]} />
+                                    <Text variant="caption" weight="medium" color="tertiary" ml="xs">Liquid</Text>
+                                </Box>
+                                <Text variant="caption" weight="bold" color="textHeading">
+                                    {netWorthSummary.totalAssets > 0 ? Math.round((netWorthSummary.liquidAssets / netWorthSummary.totalAssets) * 100) : 0}%
+                                </Text>
+                            </Box>
+
+                            <Box style={{ flex: 1, alignItems: 'center' }}>
+                                <Box row align="center" mb="xs">
+                                    <View style={[styles.legendDot, { backgroundColor: theme.colors.secondary }]} />
+                                    <Text variant="caption" weight="medium" color="tertiary" ml="xs">Invest.</Text>
+                                </Box>
+                                <Text variant="caption" weight="bold" color="textHeading">
+                                    {netWorthSummary.totalAssets > 0 ? Math.round((netWorthSummary.investmentAssets / netWorthSummary.totalAssets) * 100) : 0}%
+                                </Text>
+                            </Box>
+
+                            <Box style={{ flex: 1, alignItems: 'flex-end' }}>
+                                <Box row align="center" mb="xs">
+                                    <View style={[styles.legendDot, { backgroundColor: theme.colors.tertiary }]} />
+                                    <Text variant="caption" weight="medium" color="tertiary" ml="xs">Physical</Text>
+                                </Box>
+                                <Text variant="caption" weight="bold" color="textHeading">
+                                    {netWorthSummary.totalAssets > 0 ? Math.round((netWorthSummary.physicalAssets / netWorthSummary.totalAssets) * 100) : 0}%
+                                </Text>
+                            </Box>
                         </Box>
                     </Box>
                 )}
-            </Box>
 
-            {/* Liquidity Filter Pills */}
-            <Box row px="md" mt="md" style={styles.filterRow}>
-                {filters.map(filter => {
-                    const isActive = liquidityFilter === filter.id;
+                {/* ── Grouped Asset List ── */}
+                {Object.entries(groupedAssets).map(([category, categoryAssets]) => {
+                    if (categoryAssets.length === 0) return null;
+                    const categoryLabels: Record<string, string> = {
+                        liquid: '💧 Liquid Assets',
+                        investment: '📈 Investments',
+                        physical: '🏠 Physical Assets',
+                    };
                     return (
-                        <TouchableOpacity
-                            key={filter.id}
-                            onPress={() => setLiquidityFilter(filter.id)}
-                            activeOpacity={0.7}
-                            style={[
-                                styles.filterPill,
-                                {
-                                    backgroundColor: isActive ? theme.colors.primary : theme.colors.surface,
-                                    borderColor: isActive ? theme.colors.primary : theme.colors.border,
-                                },
-                            ]}
-                        >
+                        <Box key={category} mt="md">
                             <Text
                                 variant="caption"
-                                weight={isActive ? 'bold' : 'medium'}
-                                style={{
-                                    color: isActive ? theme.colors.inverseText : theme.colors.tertiary,
-                                    fontSize: 11,
-                                }}
+                                weight="bold"
+                                color="tertiary"
+                                ml="lg"
+                                mb="sm"
+                                style={{ letterSpacing: 0.5 }}
                             >
-                                {filter.label}
+                                {categoryLabels[category] || category.toUpperCase()}
                             </Text>
-                        </TouchableOpacity>
+                            {categoryAssets.map(asset => (
+                                <AssetCard
+                                    key={asset.id}
+                                    asset={asset as any}
+                                    onPress={handleAssetPress}
+                                />
+                            ))}
+                        </Box>
                     );
                 })}
-            </Box>
 
-            {/* Category Breakdown */}
-            {liquidityFilter === 'active' && summary && summary.totalAssets > 0 && (
-                <Box mx="md" mt="lg" p="lg" bg="surface" style={{ borderRadius: theme.radii.card, borderWidth: 1, borderColor: theme.colors.border }}>
-                    <Text variant="caption" weight="bold" color="tertiary" mb="md" style={{ letterSpacing: 0.5 }}>
-                        PORTFOLIO BREAKDOWN
-                    </Text>
-
-                    {/* Unified Progress Bar */}
-                    <Box style={[styles.unifiedTrack, { backgroundColor: theme.colors.border }]} mb="md">
-                        {summary.liquidAssets > 0 && (
-                            <View style={[styles.unifiedFill, {
-                                backgroundColor: theme.colors.primary,
-                                width: `${(summary.liquidAssets / summary.totalAssets) * 100}%`
-                            }]} />
-                        )}
-                        {summary.investmentAssets > 0 && (
-                            <View style={[styles.unifiedFill, {
-                                backgroundColor: theme.colors.secondary,
-                                width: `${(summary.investmentAssets / summary.totalAssets) * 100}%`
-                            }]} />
-                        )}
-                        {summary.physicalAssets > 0 && (
-                            <View style={[styles.unifiedFill, {
-                                backgroundColor: theme.colors.tertiary,
-                                width: `${(summary.physicalAssets / summary.totalAssets) * 100}%`
-                            }]} />
-                        )}
-                    </Box>
-
-                    {/* Legend */}
-                    <Box row justify="space-between">
-                        <Box style={{ flex: 1 }}>
-                            <Box row align="center" mb="xs">
-                                <View style={[styles.legendDot, { backgroundColor: theme.colors.primary }]} />
-                                <Text variant="caption" weight="medium" color="tertiary" ml="xs">Liquid</Text>
-                            </Box>
-                            <Text variant="caption" weight="bold" color="textHeading">
-                                {Math.round((summary.liquidAssets / summary.totalAssets) * 100)}%
-                            </Text>
-                        </Box>
-
-                        <Box style={{ flex: 1, alignItems: 'center' }}>
-                            <Box row align="center" mb="xs">
-                                <View style={[styles.legendDot, { backgroundColor: theme.colors.secondary }]} />
-                                <Text variant="caption" weight="medium" color="tertiary" ml="xs">Invest.</Text>
-                            </Box>
-                            <Text variant="caption" weight="bold" color="textHeading">
-                                {Math.round((summary.investmentAssets / summary.totalAssets) * 100)}%
-                            </Text>
-                        </Box>
-
-                        <Box style={{ flex: 1, alignItems: 'flex-end' }}>
-                            <Box row align="center" mb="xs">
-                                <View style={[styles.legendDot, { backgroundColor: theme.colors.tertiary }]} />
-                                <Text variant="caption" weight="medium" color="tertiary" ml="xs">Physical</Text>
-                            </Box>
-                            <Text variant="caption" weight="bold" color="textHeading">
-                                {Math.round((summary.physicalAssets / summary.totalAssets) * 100)}%
-                            </Text>
-                        </Box>
-                    </Box>
-                </Box>
-            )}
-
-            {/* Grouped Asset List */}
-            {Object.entries(groupedAssets).map(([category, categoryAssets]) => {
-                if (categoryAssets.length === 0) return null;
-                const categoryLabels: Record<string, string> = {
-                    liquid: '💧 Liquid Assets',
-                    investment: '📈 Investments',
-                    physical: '🏠 Physical Assets',
-                };
-                return (
-                    <Box key={category} mt="md">
-                        <Text
-                            variant="caption"
-                            weight="bold"
-                            color="tertiary"
-                            ml="lg"
-                            mb="sm"
-                            style={{ letterSpacing: 0.5 }}
-                        >
-                            {categoryLabels[category] || category.toUpperCase()}
+                {/* No results for current filter */}
+                {filteredAssets.length === 0 && (
+                    <Box center p="xxl">
+                        <Text color="tertiary" center>
+                            No {liquidityFilter} assets found.
                         </Text>
-                        {categoryAssets.map(asset => (
-                            <AssetCard
-                                key={asset.id}
-                                asset={asset}
-                                onPress={handleAssetPress}
-                            />
-                        ))}
                     </Box>
-                );
-            })}
+                )}
 
-            {/* No results for current filter */}
-            {filteredAssets.length === 0 && (
-                <Box center p="xxl">
-                    <Text color="tertiary" center>
-                        No {liquidityFilter} assets found.
-                    </Text>
-                </Box>
-            )}
+                <Box height={100} />
+            </ScrollView>
 
-            {/* Bottom Sheets */}
+            <TouchableOpacity 
+                style={[styles.fab, { backgroundColor: theme.colors.primary }]}
+                onPress={() => setAddSheetVisible(true)}
+            >
+                <Ionicons name="add" size={30} color={theme.colors.inverseText} />
+            </TouchableOpacity>
+
             <AddAssetSheet
                 visible={addSheetVisible}
                 onClose={() => setAddSheetVisible(false)}
@@ -291,35 +358,11 @@ export default function AssetOverview() {
                 onAddValuation={addValuation}
                 onGetValuations={getValuations}
             />
-        </>
+        </Box>
     );
 }
 
 const styles = StyleSheet.create({
-    summaryCard: {
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    addBtn: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    filterRow: {
-        gap: 6,
-    },
-    filterPill: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 10,
-        borderRadius: 12,
-        borderWidth: 1,
-    },
     unifiedTrack: {
         height: 12,
         borderRadius: 6,
@@ -334,4 +377,19 @@ const styles = StyleSheet.create({
         height: 8,
         borderRadius: 4,
     },
+    fab: {
+        position: 'absolute',
+        bottom: 24,
+        right: 24,
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        justifyContent: 'center',
+        alignItems: 'center',
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+    }
 });

@@ -3,82 +3,25 @@ trigger: always_on
 description: CRITICAL: Apply to ALL React Native/Expo tasks. Enforces MoneyStack Design System: strict `unistyles` usage (NO hardcoded hex), mandatory UI primitives (Box, Text), and specific token mapping. Use this to prevent legacy styling regressions.
 ---
 
-# MoneyStack Project Rules
+# MoneyStack Agent Rules
 
-## Critical Rules - MUST FOLLOW
+**CRITICAL: NEVER use hardcoded hex colors. Strict adherence to the Unified UX & Theme System is mandatory.**
 
-### 🎨 Theme System (MANDATORY)
+### 🎨 1. Theme System (`useUnistyles`)
+* **Access:** `const { theme } = useUnistyles();`
+* **Usage:** Map strictly to `theme.colors.*`, `theme.spacing.*`, `theme.radii.*`.
+* **New Colors:** Add to `theme/palette.ts` ➔ map to `theme/tokens.ts`.
+* **Shadow Exception:** `shadowColor` fails in `StyleSheet.create`. MUST use inline styling: `<Box style={{ shadowColor: theme.colors.shadow }}>`.
 
-**NEVER use hardcoded hex colors** - All colors MUST come from the theme system:
+### 🧩 2. Unified UX System (Components, Layouts, Animations)
+* **REQUIRED (`@/components/ui`):** Use `Box`, `Text`, `Button`, `Input`, and designated Layout components for all structures.
+* **ANIMATIONS:** Use standard unified animation hooks (e.g., `@/hooks/useAnimations`) for consistent motion UI. Do not write custom animated styles from scratch unless necessary.
+* **FORBIDDEN/DEPRECATED:** Do NOT use `ThemedText`, `ThemedView`, or `constants/theme.ts`.
 
-```typescript
-// ❌ FORBIDDEN
-backgroundColor: '#C9F158'
-color: '#000000'
+### 📐 3. Tokens Quick Ref
+* **Colors:** `primary` (brand/accents), `surface` (cards), `background`, `textHeading`, `textBody`, `expense` (red), `income` (green), `shadow`, `error`.
+* **Metrics:** Spacing (`xs|sm|md|lg|xl|xxl`), Radii (`small|input|card|button`).
 
-// ✅ REQUIRED
-const { theme } = useUnistyles();
-backgroundColor: theme.colors.primary
-color: theme.colors.shadow
-```
-
-**Adding new colors:**
-1. Add to `theme/palette.ts` first
-2. Map to semantic token in `theme/tokens.ts`
-3. Use via `theme.colors.*` in components
-
-**Shadow colors special case:**
-- Cannot use theme in `StyleSheet.create`
-- MUST use inline style: `{ shadowColor: theme.colors.shadow }`
-
-### 📁 Project Structure
-
-**Component imports:**
-```typescript
-// ✅ Use these
-import { Box, Text, Button, Input } from '@/components/ui';
-
-// ⚠️ Avoid these (legacy)
-import { ThemedText, ThemedView } from '@/components/...';
-```
-
-**Import order:**
-1. React & React Native
-2. Third-party libraries
-3. Project components
-4. Utilities & types
-5. Theme (if needed)
-
-### 🚫 Deprecated Files
-
-- `constants/theme.ts` - Use `theme/palette.ts` + `useUnistyles()` instead
-- `ThemedText` - Use `<Text>` from `@/components/ui`
-- `ThemedView` - Use `<Box>` from `@/components/ui`
-
-## Quick Reference
-
-**Common theme tokens:**
-- `theme.colors.primary` - Brand color (buttons, accents)
-- `theme.colors.textHeading` - Heading text
-- `theme.colors.textBody` - Body text
-- `theme.colors.surface` - Card backgrounds
-- `theme.colors.background` - Screen backgrounds
-- `theme.colors.expense` - Red for expenses
-- `theme.colors.income` - Green for income
-- `theme.colors.shadow` - Shadows
-- `theme.colors.error` - Error text
-
-**Spacing:** `theme.spacing.xs|sm|md|lg|xl|xxl`
-**Radii:** `theme.radii.small|input|card|button`
-
-## Before Committing
-
-- [ ] No hardcoded hex colors (search for `#[0-9A-Fa-f]{6}`)
-- [ ] All colors use `theme.colors.*`
-- [ ] Using `<Box>` and `<Text>` instead of legacy components
-- [ ] Shadow colors in inline styles, not StyleSheet
-- [ ] New colors added to palette first
-
-## Documentation
-
-See [CODING_STANDARDS.md](../CODING_STANDARDS.md) for complete guidelines.
+### 📁 4. Architecture & Imports
+* **Strict Import Order:** 1. React/RN ➔ 2. Third-party libs ➔ 3. `@/components/ui` ➔ 4. Utils/Types ➔ 5. Theme.
+* **Reference:** See `CODING_STANDARDS.md` for extended guidelines.
